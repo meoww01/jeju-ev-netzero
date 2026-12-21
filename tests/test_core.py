@@ -317,3 +317,15 @@ def test_update_recent_smp_merges_by_date(tmp_path):
     # 갱신이 40일 넘게 끊긴 경우: 기존 마지막 날 다음 날부터 받는다
     smp.update_recent_smp(days=40, raw_dir=tmp_path, today=dt.date(2026, 12, 21), fetch=fake_fetch)
     assert calls[-1] == (dt.date(2026, 11, 4), dt.date(2026, 12, 22))
+
+
+def test_guidance_removes_conflicting_message():
+    from jeju_ev.decide import guidance
+    rows = pd.DataFrame(dict(net_mid=[500, 450, 520], tier=["높음", "보통", "낮음"], recommended=[0, 1, 0]))
+    g = guidance(rows)
+    assert list(g.rec_hours) == ["11~14시"] * 3
+    assert list(g.verdict) == ["ok", "good", "no"]
+    assert g.verdict_text[0] == "이날도 좋아요"  # 예전에는 '높음'인데 '다른 날을 추천해요'가 나올 수 있었다
+    assert g.verdict_note[1] and not g.verdict_note[0]
+    g2 = guidance(rows.assign(tier=["보통", "높음", "낮음"]))
+    assert (g2.verdict_note == "").all()

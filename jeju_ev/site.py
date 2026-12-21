@@ -48,6 +48,28 @@ def score_log(log: pd.DataFrame, smp: pd.DataFrame, Lg: pd.DataFrame) -> pd.Data
     return log
 
 
+INTERVAL_PARAMS = OUT_GRID.parent / "out_stage2" / "interval_params.json"
+
+
+def add_uncertainty(f: pd.DataFrame, params_path=INTERVAL_PARAMS) -> pd.DataFrame:
+    """2단계: net_mid 90% 구간(net_lo, net_hi)과 확실/애매(sure) 열을 더한다.
+
+    구간: split conformal 방식 A(최근 365일 오차의 5%·95% 분위수, analysis/stage2_uncertainty.py).
+    확실: p_low 원값(p_raw, 없으면 p_low) ≥ 0.7 또는 ≤ 0.05. 개발 구간에서 할인일 판단에만 통과했다(docs/설계/stage2_결과.md).
+    파일이 없으면 그대로 돌려준다.
+    """
+    p = Path(params_path)
+    if not p.exists() or "net_mid" not in f:
+        return f
+    q = json.loads(p.read_text(encoding="utf8"))
+    f = f.copy()
+    f["net_lo"] = (f.net_mid + q["lo"]).round(1)
+    f["net_hi"] = (f.net_mid + q["hi"]).round(1)
+    pr = f["p_raw"] if "p_raw" in f else f["p_low"]
+    f["sure"] = ((pr >= q["sure_hi"]) | (pr <= q["sure_lo"])).astype(int)
+    return f
+
+
 def build_demo_json(issue: str, forecasts: pd.DataFrame, log: pd.DataFrame, smp: pd.DataFrame, Lg: pd.DataFrame,
                     generated_at: str, smp_stale: int, status: str = "ok", freeze: str = None,
                     extra_keep=("model",)) -> dict:
@@ -74,7 +96,7 @@ def build_demo_json(issue: str, forecasts: pd.DataFrame, log: pd.DataFrame, smp:
                     운영모델=fc25["운영 모델"], 완벽=fc25["완벽한 선택"], 달성률=79.0)]
     disc = pd.read_csv(OUT_GRID / "final_discount_2026.csv").to_dict("records")
     keep = ["issue_date", "target", "lead", "tier", "recommended", "actual_low", "actual_mid"] + [c for c in extra_keep if c in log]
-    f = forecasts.drop(columns=[c for c in ("smp_stale",) if c in forecasts], errors="ignore")
+    f = add_uncertainty(forecasts.drop(columns=[c for c in ("smp_stale",) if c in forecasts], errors="ignore"))
     return dict(
         asof=issue,
         freeze=freeze,
