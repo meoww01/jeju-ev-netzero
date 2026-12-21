@@ -92,6 +92,7 @@ section { margin-top: 36px; }
 .cal p { margin: 4px 0 0; font-size: 14px; color: var(--sub); }
 .cal p.gcal { font-size: 12px; }
 .calhelp { flex-basis: 100%; border-top: 1px solid var(--line); padding-top: 12px; font-size: 14px; }
+.calhelp .btn { display: inline-block; padding: 8px 14px; border-radius: 999px; background: var(--brand); color: #fff; font-weight: 700; font-size: 14px; }
 .calhelp ol { margin: 8px 0 0; padding-left: 20px; color: var(--sub); font-size: 13px; }
 .calurl { display: flex; gap: 8px; margin-top: 6px; }
 .calurl input { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); font-size: 13px; }
@@ -196,13 +197,16 @@ footer p { margin: 4px 0; }
         <a class="btn ghost" href="monitor.html">예보 성적 보기</a>
       </div>
       <div class="calhelp" id="calHelp" hidden>
-        <b>구독 주소</b>
+        <b>이 기기에서는 아래 방법으로 구독하세요</b>
+        <p style="margin:6px 0 0"><a class="btn" id="calGoogle2" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/r?cid=webcal://meoww01.github.io/jeju-ev-netzero/calendar.ics">Google 캘린더로 구독</a></p>
+        <b style="margin-top:10px">구독 주소</b>
         <div class="calurl"><input id="calUrlBox" readonly><button type="button" class="btn" id="calCopy">복사</button></div>
         <ol>
           <li><b>Google 캘린더</b>: 위 'Google 캘린더' 버튼을 누르면 바로 구독 창이 열려요. 또는 왼쪽 '다른 캘린더 +' → 'URL로 추가'에 주소를 붙여 넣으세요.</li>
           <li><b>Outlook</b>: '캘린더 추가' → '웹에서 구독'에 주소를 붙여 넣으세요.</li>
           <li><b>Mac 캘린더</b>: 파일 → 새로운 캘린더 구독에 주소를 붙여 넣으세요.</li>
-          <li><b>휴대폰</b>: 이 페이지를 휴대폰에서 열고 '캘린더에 추가'를 누르면 바로 구독돼요.</li>
+          <li><b>iPhone·iPad</b>: 이 페이지를 열고 '캘린더에 추가'를 누르면 바로 구독돼요.</li>
+          <li><b>Android</b>: 위 'Google 캘린더로 구독'을 누르세요. 휴대폰 Google 캘린더 앱에 몇 분 뒤 나타나요(설정에서 '제주 충전 예보' 동기화를 켜 주세요).</li>
         </ol>
       </div>
     </div>
@@ -377,15 +381,18 @@ document.getElementById('strip').innerHTML = H.map(r => {
   document.getElementById('icsUrl').textContent = url;
   document.getElementById('calWebcal').href = wc;
   document.getElementById('calGoogle').href = 'https://calendar.google.com/calendar/r?cid=' + wc;
+  document.getElementById('calGoogle2').href = 'https://calendar.google.com/calendar/r?cid=' + wc;
   document.getElementById('calUrlBox').value = url;
-  // 휴대폰은 webcal 로 바로 구독, 컴퓨터는 webcal 처리기가 없을 때가 많아 주소와 복사 버튼을 보여 준다
-  const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  // iPhone·iPad·Mac 은 webcal 로 바로 구독한다. Android 와 Windows·Linux 는 webcal 을 처리하지 못하므로
+  // Google 구독 링크와 주소 복사 안내를 보여 준다.
+  const ua = navigator.userAgent;
+  const apple = /iPhone|iPad|iPod|Macintosh|Mac OS X/i.test(ua) && !/Android/i.test(ua);
   const help = document.getElementById('calHelp');
   document.getElementById('calWebcal').addEventListener('click', e => {
-    if (mobile) return;
+    if (apple) return;
     e.preventDefault();
     help.hidden = false;
-    document.getElementById('calUrlBox').select();
+    help.scrollIntoView({behavior: 'smooth', block: 'nearest'});
   });
   document.getElementById('calCopy').addEventListener('click', async ev => {
     const box = document.getElementById('calUrlBox'), b = ev.currentTarget;
