@@ -93,6 +93,9 @@ section { margin-top: 36px; }
 .banner p { margin: 4px 0 0; font-size: 14px; color: var(--sub); }
 
 /* 신뢰도 */
+.impact input[type=range] { width: 100%; margin: 10px 0 14px; accent-color: var(--brand); }
+.impact label { font-size: 16px; } .impact label b { color: var(--brand); font-size: 20px; }
+.impact > .note { margin: 12px 0 0; font-size: 14px; color: var(--sub); }
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .stat { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px; box-shadow: var(--shadow); }
 .stat .num { font-size: 32px; font-weight: 800; color: var(--brand); letter-spacing: -0.02em; line-height: 1.1; }
@@ -173,6 +176,29 @@ footer p { margin: 4px 0; }
         <p>정부가 봄(4~5월)과 가을(9~10월) 주말·공휴일 오전 11시~오후 2시에 충전 전력량요금을 50% 할인하고 있어요. 할인일이 아니더라도 전기가 남는 날 충전하면 버려질 재생에너지를 쓰게 돼요.</p>
       </div>
     </div>
+  </section>
+
+  <section>
+    <div class="sec-title"><h2>많이 참여하면 효과는?</h2><span>추천일 낮 충전, 과거 출력제어 자료로 계산한 범위</span></div>
+    <div class="impact">
+      <label for="impR">제주 전기차의 <b id="impP">10</b>%가 참여하면 <span id="impN"></span></label>
+      <input type="range" id="impR" min="1" max="100" value="10" step="1">
+      <div class="stats">
+        <div class="stat"><div class="num" id="impCo2"></div><div class="cap">CO₂ 감축 (t/년)</div><div class="note">버려질 재생에너지를 쓴 만큼만 셈</div></div>
+        <div class="stat"><div class="num" id="impWon"></div><div class="cap">전력 구매비용 절감 (백만원/년)</div><div class="note">저녁 대신 낮 도매가격으로 산 차이</div></div>
+        <div class="stat"><div class="num" id="impAbs"></div><div class="cap">버려질 전기로 채운 비율</div><div class="note" id="impMw"></div></div>
+      </div>
+      <p class="note" id="impKeep"></p>
+    </div>
+    <script>
+    (() => { const I = __IMPACT__; if (!I || !I.grid) return; const $ = id => document.getElementById(id), r = $('impR');
+      const f = n => n >= 100 ? Math.round(n).toLocaleString('ko-KR') : (Math.round(n * 10) / 10).toLocaleString('ko-KR');
+      const draw = () => { const g = I.grid[r.value - 1]; $('impP').textContent = g.p; $('impN').textContent = `(약 ${Math.round(I.ev * g.p / 100).toLocaleString('ko-KR')}대)`;
+        $('impCo2').textContent = `${f(g.lo.co2)}~${f(g.hi.co2)}`; $('impWon').textContent = `${f(g.lo.won)}~${f(g.hi.won)}`;
+        $('impAbs').textContent = `${Math.round(Math.min(g.lo.absorb, g.hi.absorb))}~${Math.round(Math.max(g.lo.absorb, g.hi.absorb))}%`; $('impMw').textContent = `추천일 낮 부하 +${f(g.lo.mw)}~${f(g.hi.mw)} MW`;
+        $('impKeep').textContent = g.p <= I.keep.lo ? `참여율 약 ${I.keep.lo}%까지는 효과가 거의 그대로 유지돼요.` : g.p <= I.keep.hi ? `참여율 ${I.keep.lo}~${I.keep.hi}% 사이부터 남는 전기가 모자라 효과가 줄어들 수 있어요.` : `참여율 ${I.keep.hi}%를 넘으면 남는 전기가 모자라 효과가 줄어들어요. 이때는 추천일을 나눠 안내해야 해요.`; };
+      r.addEventListener('input', draw); draw(); })();
+    </script>
   </section>
 
   <section>

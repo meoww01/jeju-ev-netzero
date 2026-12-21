@@ -120,6 +120,25 @@ def write_demo_json(data: dict, demo_dir=DEMO_DIR) -> Path:
     return p
 
 
+IMPACT_GRID = OUT_GRID.parent / "out_stage3" / "impact_grid.json"
+
+
+def impact_slider(path=IMPACT_GRID) -> dict | None:
+    """3단계 참여율 슬라이더 자료. 보수(lo) = 이행 0.3·한계계수 0.36·미흡수 0, 낙관(hi) = 이행 0.7·0.45·미흡수 50%.
+
+    효과 유지 X는 보수적 값(이행 0.7) ~ 낙관적 값(이행 0.3). 원본: analysis/stage3_impact.py.
+    """
+    path = Path(path)
+    if not path.exists():
+        return None
+    g = json.loads(path.read_text(encoding="utf8"))
+    grid = [{"p": x["p"],
+             "lo": {"mw": x["보수"]["mw"], "absorb": x["보수"]["absorb"], "co2": x["보수"]["co2"]["보수"], "won": x["보수"]["won"]["보수"]},
+             "hi": {"mw": x["낙관"]["mw"], "absorb": x["낙관"]["absorb"], "co2": x["낙관"]["co2"]["낙관"], "won": x["낙관"]["won"]["낙관"]}}
+            for x in g["grid"]]
+    return {"ev": g["ev"], "keep": {"lo": round(g["keep"]["낙관"]["x"]), "hi": round(g["keep"]["보수"]["x"])}, "grid": grid}
+
+
 def render_index(demo_dir=DEMO_DIR, out=INDEX_HTML) -> Path:
     """template.html 의 __DATA__ 를 demo_data.json 으로 바꿔 저장소 루트 index.html 에 쓴다.
 
@@ -128,5 +147,6 @@ def render_index(demo_dir=DEMO_DIR, out=INDEX_HTML) -> Path:
     demo_dir = Path(demo_dir)
     html = (demo_dir / "template.html").read_text(encoding="utf8").replace(
         "__DATA__", (demo_dir / "demo_data.json").read_text(encoding="utf8"))
+    html = html.replace("__IMPACT__", json.dumps(impact_slider(), ensure_ascii=False, separators=(",", ":")))
     Path(out).write_text(html, encoding="utf8")
     return Path(out)
