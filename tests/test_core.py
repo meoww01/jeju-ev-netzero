@@ -256,9 +256,9 @@ def test_save_load_roundtrip(tmp_path):
     m = models.make_clf()
     p = models.save_model(m, tmp_path / "clf.joblib")
     assert models.load_model(p).get_params() == m.get_params()
-    (tmp_path / "clf.joblib.json").write_text('{"sklearn": "0.0.0"}')
+    models.check_sklearn({"sklearn": __import__("sklearn").__version__})
     with pytest.raises(RuntimeError):
-        models.load_model(p)
+        models.check_sklearn({"sklearn": "0.0.0"})
 
 
 # ---------- 판단 ----------
@@ -314,3 +314,6 @@ def test_update_recent_smp_merges_by_date(tmp_path):
     assert out.c1.tolist()[0] == 1.0 and out.c1.tolist()[1] == pytest.approx(100.01)   # 겹친 날은 새 값
     back = pd.read_csv(tmp_path / "smp_recent.csv")
     assert back.date.tolist() == ["2026-11-01", "2026-11-02", "2026-11-03"]
+    # 갱신이 40일 넘게 끊긴 경우: 기존 마지막 날 다음 날부터 받는다
+    smp.update_recent_smp(days=40, raw_dir=tmp_path, today=dt.date(2026, 12, 21), fetch=fake_fetch)
+    assert calls[-1] == (dt.date(2026, 11, 4), dt.date(2026, 12, 22))

@@ -119,14 +119,18 @@ def update_recent_smp(days: int = 40, raw_dir=RAW, today=None, fetch=fetch_epsis
 
     원본 수집/smp_recent.py 는 기간이 고정이고 파일 전체를 덮어쓴다. 이 함수는 기간을 인자로 받고 병합한다.
     today 를 주지 않으면 KST 오늘이다. 끝 날짜는 원본처럼 오늘 + 1일.
+    기존 파일의 마지막 날이 days 일보다 오래됐으면 그 다음 날부터 받는다.
     """
     today = today or dt.datetime.now(ZoneInfo(TZ)).date()
     begin, end = today - dt.timedelta(days=days), today + dt.timedelta(days=1)
+    path = Path(raw_dir) / "smp_recent.csv"
+    old = pd.read_csv(path, parse_dates=["date"]) if path.exists() else None
+    if old is not None and len(old):
+        # 갱신이 days 일 넘게 끊겼으면 빈 구간부터 받는다(빠진 날이 생기지 않게)
+        begin = min(begin, (old.date.max() + pd.Timedelta(days=1)).date())
     new = parse_epsis(fetch(begin, end))
     if new.empty:
         raise RuntimeError("EPSIS 응답에서 SMP 를 찾지 못함")
-    path = Path(raw_dir) / "smp_recent.csv"
-    old = pd.read_csv(path, parse_dates=["date"]) if path.exists() else None
     out = merge_recent(old, new)
     out.assign(date=out.date.dt.strftime("%Y-%m-%d")).to_csv(path, index=False)
     return out

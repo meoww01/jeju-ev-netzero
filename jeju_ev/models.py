@@ -68,24 +68,45 @@ def apply_platt(platt: LogisticRegression, p) -> np.ndarray:
 
 
 def save_model(model, path) -> Path:
-    """joblib 으로 저장한다. 불러올 때 버전을 확인할 수 있도록 sklearn 버전을 옆 파일에 남긴다."""
+    """joblib 으로 저장한다. sklearn 버전은 models/meta.json 에 함께 기록한다(train_freeze.py)."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump(model, path)
-    path.with_suffix(path.suffix + ".json").write_text(
-        json.dumps({"sklearn": sklearn.__version__}, ensure_ascii=False), encoding="utf8")
     return path
 
 
-def load_model(path, strict: bool = True):
-    """joblib 으로 불러온다. 저장할 때와 sklearn 버전이 다르면 strict 일 때 오류를 낸다.
+def load_model(path):
+    """joblib 으로 불러온다."""
+    return joblib.load(Path(path))
+
+
+def check_sklearn(meta: dict, strict: bool = True) -> None:
+    """meta.json 에 적힌 sklearn 버전과 지금 버전이 다르면 오류를 낸다.
 
     requirements.txt 의 scikit-learn==1.6.1 고정이 지켜지는지 확인하기 위한 것이다.
     """
-    path = Path(path)
-    side = path.with_suffix(path.suffix + ".json")
-    if side.exists():
-        saved = json.loads(side.read_text(encoding="utf8")).get("sklearn")
-        if saved and saved != sklearn.__version__ and strict:
-            raise RuntimeError(f"sklearn 버전 불일치: 저장 {saved}, 현재 {sklearn.__version__} ({path})")
-    return joblib.load(path)
+    saved = meta.get("sklearn")
+    if saved and saved != sklearn.__version__ and strict:
+        raise RuntimeError(f"sklearn 버전 불일치: 저장 {saved}, 현재 {sklearn.__version__}")
+
+
+def clf_name(lead: int, model: str) -> str:
+    """분류기 파일 이름. 예: clf_L2_gfs_global.joblib"""
+    return f"clf_L{lead}_{model}.joblib"
+
+
+def load_bundle(models_dir, strict: bool = True) -> dict:
+    """models/ 의 저장 모델을 모두 불러온다.
+
+    반환: {'meta', 'dem', 'net_s', 'platt', 'clf': {(lead, model): 분류기}}
+    """
+    models_dir = Path(models_dir)
+    meta = json.loads((models_dir / "meta.json").read_text(encoding="utf8"))
+    check_sklearn(meta, strict)
+    out = {"meta": meta, "clf": {}}
+    for k in ("dem", "net_s", "platt"):
+        out[k] = load_model(models_dir / f"{k}.joblib")
+    for L in meta["leads"]:
+        for m in meta["clf_models"]:
+            out["clf"][(int(L), m)] = load_model(models_dir / clf_name(int(L), m))
+    return out

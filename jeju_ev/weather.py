@@ -65,10 +65,11 @@ def load_ens_files(model: str, lead: int, ens_dir=ENS_DIR, extra=None) -> pd.Dat
     """`wx/ens/{model}_*.json` 을 읽어 리드 L 의 시간별 예보(temp, rain, ws, rad, cloud)를 만든다.
 
     원본: ens_price.py 의 load(m, lead) — W[L][m] 의 출처.
+    ens_dir=None 이면 파일을 읽지 않고 extra 만 쓴다(Actions 처럼 원자료가 없는 곳).
     extra: 파일 뒤에 이어 붙일 API 응답 목록(오늘 새로 받은 것). 원본에서 forecast_today 가 새 응답을
            `{m}_2026-11-01.json` 으로 저장해 정렬상 뒤에 오게 한 것과 같은 효과다.
     """
-    files = sorted(Path(ens_dir).glob(f"{model}_*.json"), key=lambda p: str(p))
+    files = sorted(Path(ens_dir).glob(f"{model}_*.json"), key=lambda p: str(p)) if ens_dir else []
     frames = [sites_mean(json.loads(f.read_text()), lead) for f in files]
     frames += [sites_mean(o, lead) for o in (extra or [])]
     if not frames:
@@ -129,3 +130,60 @@ def fetch_previous_runs(model: str, start: str, end: str, leads=LEADS, retries: 
         if i + 1 < retries:
             time.sleep(wait)
     raise RuntimeError(f"예보 수집 실패 {model} {start}~{end}: {last}")
+
+
+# ---------- 과거 예보 내려받기 (학습용) ----------
+def download_history(start: str, end: str, ens_dir=ENS_DIR, models=None, freq: str = "MS",
+                     workers: int = 3, log=print) -> list:
+    """학습용 과거 예보를 기간을 잘게 나눠 `{ens_dir}/{model}_{구간 시작}.json` 으로 받는다.
+
+    원본: 수집/ens_dl.py — 같은 요청(5개 변수 × previous_day1·2·3, 4지점)을 반년 단위로 받았다.
+    반년 단위 요청은 Open-Meteo 일일 한도에 걸려(2026-12-21 확인) 월 단위로 나눈다.
+    파일 이름이 날짜 순으로 정렬되므로 load_ens_files 의 "겹치면 나중 파일" 규칙이 그대로 적용된다.
+    이미 받은 정상 파일(4지점 리스트)은 건너뛴다.
+    """
+    from concurrent.futures import ThreadPoolExecutor
+    from .config import MODELS
+    models = models or MODELS
+    ens_dir = Path(ens_dir)
+    ens_dir.mkdir(parents=True, exist_ok=True)
+    starts = pd.date_range(start, end, freq=freq)
+    if len(starts) == 0 or starts[0] > pd.Timestamp(start):
+        starts = pd.DatetimeIndex([pd.Timestamp(start)]).append(starts)
+    spans = [(a, min(b - pd.Timedelta(days=1), pd.Timestamp(end)))
+             for a, b in zip(starts, list(starts[1:]) + [pd.Timestamp(end) + pd.Timedelta(days=1)])]
+    jobs = []
+    for m in models:
+        for a, b in spans:
+            f = ens_dir / f"{m}_{a.date()}.json"
+            try:
+                if len(json.loads(f.read_text())) == 4:
+                    continue
+            except Exception:
+                pass
+            jobs.append((m, str(a.date()), str(b.date()), f))
+
+    def run(job):
+        m, a, b, f = job
+        try:
+            fetch_previous_runs(m, a, b, retries=3, timeout=290, wait=30, save_to=f)
+            log(f"받음 {f.name}")
+            return None
+        except Exception as e:
+            log(f"실패 {f.name}: {e}")
+            return job
+
+    with ThreadPoolExecutor(workers) as ex:
+        failed = [j for j in ex.map(run, jobs) if j]
+    return failed
+
+
+if __name__ == "__main__":
+    import argparse
+    ap = argparse.ArgumentParser(description="학습용 과거 예보 내려받기 (Open-Meteo Previous Runs)")
+    ap.add_argument("--download", nargs=2, metavar=("START", "END"), required=True)
+    ap.add_argument("--workers", type=int, default=3)
+    a = ap.parse_args()
+    bad = download_history(*a.download, workers=a.workers)
+    print("실패", len(bad), "건")
+    raise SystemExit(1 if bad else 0)
