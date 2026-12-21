@@ -21,7 +21,7 @@ def smp_1108(tmp_path):
 
 
 def test_render_index_reproduces_1108_page(tmp_path):
-    shutil.copy(config.DEMO_DIR / "template.html", tmp_path / "template.html")
+    shutil.copy(FX / "template_20261108.html", tmp_path / "template.html")   # PR 5 이전 템플릿
     shutil.copy(FX / "demo_data_20261108.json", tmp_path / "demo_data.json")
     out = site.render_index(demo_dir=tmp_path, out=tmp_path / "index.html")
     assert out.read_text(encoding="utf8") == (FX / "index_20261108.html").read_text(encoding="utf8")
@@ -33,7 +33,7 @@ def test_tiers_and_history_match_1108_demo_data(smp_1108):
     J = smp_1108; Lg = smp.daily_label_and_lags(J)
     log = pd.read_csv(FX / "predictions_20261108.csv")
     fc = pd.DataFrame(cur["forecasts"])
-    d = site.build_demo_json(cur["asof"], fc, log, J, Lg, generated_at="x", smp_stale=0, freeze=cur["freeze"])
+    d = site.build_demo_json(cur["asof"], fc, log, J, Lg, generated_at="x", smp_stale=0, freeze=cur["freeze"], extra_keep=())
     assert d["tiers"] == cur["tiers"]
     assert d["history"] == cur["history"]
     assert d["forecasts"] == cur["forecasts"]
@@ -68,3 +68,13 @@ def test_append_predictions_keeps_old_rows(tmp_path):
     assert len(pd.read_csv(p)) == len(before) + 3
     P2 = pd.DataFrame([_row("2026-12-22", k) for k in (1, 2, 3)])
     assert pdl.append_predictions(P2, p) is True and len(pd.read_csv(p)) == len(before) + 6
+
+
+def test_new_template_renders_status_fields(tmp_path):
+    """PR 5 템플릿: 데이터 자리표시가 남지 않고, 상태 표시 요소가 들어 있다."""
+    shutil.copy(config.DEMO_DIR / "template.html", tmp_path / "template.html")
+    shutil.copy(FX / "demo_data_20261108.json", tmp_path / "demo_data.json")   # 새 필드가 없는 예전 자료도 그려져야 한다
+    html = site.render_index(demo_dir=tmp_path, out=tmp_path / "index.html").read_text(encoding="utf8")
+    assert "__DATA__" not in html
+    for k in ('id="staleAlert"', 'id="smpNote"', 'id="liveLog"', "D.generated_at", "D.status", "D.smp_stale", "D.log_days"):
+        assert k in html

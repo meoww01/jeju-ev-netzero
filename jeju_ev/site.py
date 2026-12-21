@@ -49,7 +49,8 @@ def score_log(log: pd.DataFrame, smp: pd.DataFrame, Lg: pd.DataFrame) -> pd.Data
 
 
 def build_demo_json(issue: str, forecasts: pd.DataFrame, log: pd.DataFrame, smp: pd.DataFrame, Lg: pd.DataFrame,
-                    generated_at: str, smp_stale: int, status: str = "ok", freeze: str = None) -> dict:
+                    generated_at: str, smp_stale: int, status: str = "ok", freeze: str = None,
+                    extra_keep=("model",)) -> dict:
     """demo_data.json 내용을 만든다.
 
     원본: forecast_today.py 의 json.dump(dict(asof, freeze, smp_last, forecasts, tiers, history, op_eval,
@@ -72,7 +73,7 @@ def build_demo_json(issue: str, forecasts: pd.DataFrame, log: pd.DataFrame, smp:
     op_eval = [dict(구간="확인", 묶음=363, 첫날=fc25["첫날 고정"], 주말=fc25["주말 우선"], 일사=fc25["맑은 날 규칙"],
                     운영모델=fc25["운영 모델"], 완벽=fc25["완벽한 선택"], 달성률=79.0)]
     disc = pd.read_csv(OUT_GRID / "final_discount_2026.csv").to_dict("records")
-    keep = ["issue_date", "target", "lead", "tier", "recommended", "actual_low", "actual_mid"]
+    keep = ["issue_date", "target", "lead", "tier", "recommended", "actual_low", "actual_mid"] + [c for c in extra_keep if c in log]
     f = forecasts.drop(columns=[c for c in ("smp_stale",) if c in forecasts], errors="ignore")
     return dict(
         asof=issue,

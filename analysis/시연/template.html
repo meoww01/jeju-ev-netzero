@@ -32,6 +32,12 @@ a { color: var(--brand); text-decoration: none; }
 .logo .mark { width: 32px; height: 32px; border-radius: 9px; background: linear-gradient(135deg, var(--brand-2), var(--brand)); display: grid; place-items: center; }
 .updated { font-size: 13px; color: var(--sub); }
 
+/* 상태 알림 (갱신 지연, 가격 자료 지연) */
+.alert { margin-top: 16px; display: flex; gap: 10px; align-items: flex-start; border-radius: 16px; padding: 14px 16px; font-size: 14px; font-weight: 600; background: #fff4e5; color: #8a4b00; border: 1px solid #ffd8a8; }
+.alert.note { margin-top: 10px; padding: 10px 14px; font-size: 13px; font-weight: 500; background: var(--card); color: var(--sub); border: 1px solid var(--line); }
+.alert[hidden] { display: none; }
+.live { margin: 12px 0 0; font-size: 13px; color: var(--sub); }
+
 /* 추천 히어로 */
 .hero { margin-top: 20px; border-radius: 24px; padding: 28px 24px; color: #fff; background: linear-gradient(135deg, #1f7a4d 0%, #2fa36b 60%, #6cc48f 100%); position: relative; overflow: hidden; box-shadow: var(--shadow); }
 .hero::after { content: ""; position: absolute; right: -60px; top: -60px; width: 240px; height: 240px; border-radius: 50%; background: rgba(255,255,255,.12); }
@@ -133,6 +139,8 @@ footer p { margin: 4px 0; }
 </header>
 
 <main class="wrap">
+  <div class="alert" id="staleAlert" role="status" hidden></div>
+  <div class="alert note" id="smpNote" hidden>최근 전력가격 자료가 늦어 저가일 등급의 정확도가 낮을 수 있어요</div>
   <div class="hero">
     <div class="eyebrow">앞으로 사흘 중 충전하기 가장 좋은 날</div>
     <h1 id="heroDate"></h1>
@@ -167,6 +175,7 @@ footer p { margin: 4px 0; }
     <div class="recent">
       <h3>최근 2주 예보와 실제</h3>
       <div class="strip" id="strip"></div>
+      <p class="live" id="liveLog" hidden></p>
       <div class="legend"><span><i style="background:var(--high)"></i>높음</span><span><i style="background:var(--mid)"></i>보통</span><span><i style="background:var(--low)"></i>낮음</span><span><i style="background:transparent;outline:2px solid var(--brand);outline-offset:-2px"></i>실제로 전기가 남은 날</span></div>
     </div>
   </section>
@@ -218,7 +227,17 @@ const F = D.forecasts;
 const best = F.find(f => f.recommended) || F[0];
 const nets = F.map(f => f.net_mid); const mx = Math.max(...nets), mn = Math.min(...nets);
 
-document.getElementById('updated').textContent = `${md(D.asof)} 업데이트`;
+// 갱신 시각과 상태 (generated_at 이 없으면 예전처럼 asof 날짜만)
+const kstToday = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' });
+const ga = D.generated_at ? D.generated_at.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/) : null;
+document.getElementById('updated').textContent = ga ? `${md(ga[1])} ${ga[2]}:${ga[3]} 업데이트` : `${md(D.asof)} 업데이트`;
+const lagDays = Math.round((pd(kstToday) - pd(D.asof)) / 86400000);
+if (D.status === 'stale' || lagDays >= 2) {
+  const el = document.getElementById('staleAlert');
+  el.textContent = `예보 갱신이 지연되고 있어요. 마지막 예보: ${md(D.asof)}`;
+  el.hidden = false;
+}
+if (D.smp_stale === 1) document.getElementById('smpNote').hidden = false;
 const bd = pd(best.target);
 document.getElementById('heroDate').textContent = `${bd.getMonth() + 1}월 ${bd.getDate()}일 ${WEEK[bd.getDay()]}요일`;
 document.getElementById('heroWhy').textContent = best.cloud < 30
@@ -249,6 +268,17 @@ document.getElementById('days').innerHTML = F.map(f => {
 const th = D.tiers['높음'];
 document.getElementById('statHigh').innerHTML = `${Math.round(th.rate * 100)}<small>%</small>`;
 document.getElementById('statHighNote').textContent = `'높음' 예보 ${th.days}일 중 ${th.hit}일 실제로 전기가 남았어요`;
+
+// 실시간 누적 기록: 실측 전에 저장한 2일 전 예측 중 채점된 '높음'의 적중률
+if (D.log_days) {
+  const sc = (D.log_scored || []).filter(r => r.lead === 2 && (!r.model || r.model === '4개 예보') && r.actual_low !== null);
+  const hi = sc.filter(r => r.tier === '높음');
+  const hit = hi.filter(r => r.actual_low === 1).length;
+  const el = document.getElementById('liveLog');
+  el.textContent = `실시간 기록 ${D.log_days}일째 · 실측 전에 저장한 이틀 전 예보 중 '높음' ` +
+    (hi.length ? `${hi.length}번 중 ${hit}번 맞았어요` : '은 아직 채점된 날이 없어요');
+  el.hidden = false;
+}
 
 const H = D.history.slice(-14);
 document.getElementById('strip').innerHTML = H.map(r => {

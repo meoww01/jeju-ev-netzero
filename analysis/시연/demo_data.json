@@ -491,7 +491,8 @@
    "tier": "낮음",
    "recommended": 0,
    "actual_low": 0.0,
-   "actual_mid": 126.01
+   "actual_mid": 126.01,
+   "model": "best_match"
   },
   {
    "issue_date": "2026-11-07",
@@ -500,7 +501,8 @@
    "tier": "낮음",
    "recommended": 0,
    "actual_low": 0.0,
-   "actual_mid": 174.6133333333
+   "actual_mid": 174.6133333333,
+   "model": "best_match"
   },
   {
    "issue_date": "2026-11-07",
@@ -509,7 +511,8 @@
    "tier": "높음",
    "recommended": 1,
    "actual_low": 1.0,
-   "actual_mid": 54.9866666667
+   "actual_mid": 54.9866666667,
+   "model": "best_match"
   },
   {
    "issue_date": "2026-11-08",
@@ -518,7 +521,8 @@
    "tier": "낮음",
    "recommended": 0,
    "actual_low": 0.0,
-   "actual_mid": 174.6133333333
+   "actual_mid": 174.6133333333,
+   "model": "best_match"
   },
   {
    "issue_date": "2026-11-08",
@@ -527,7 +531,8 @@
    "tier": "높음",
    "recommended": 1,
    "actual_low": 1.0,
-   "actual_mid": 54.9866666667
+   "actual_mid": 54.9866666667,
+   "model": "best_match"
   },
   {
    "issue_date": "2026-11-08",
@@ -536,7 +541,8 @@
    "tier": "보통",
    "recommended": 0,
    "actual_low": 0.0,
-   "actual_mid": 164.8066666667
+   "actual_mid": 164.8066666667,
+   "model": "best_match"
   },
   {
    "issue_date": "2026-11-08",
@@ -545,7 +551,8 @@
    "tier": "낮음",
    "recommended": 0,
    "actual_low": 0.0,
-   "actual_mid": 174.6133333333
+   "actual_mid": 174.6133333333,
+   "model": "4개 예보"
   },
   {
    "issue_date": "2026-11-08",
@@ -554,7 +561,8 @@
    "tier": "높음",
    "recommended": 1,
    "actual_low": 1.0,
-   "actual_mid": 54.9866666667
+   "actual_mid": 54.9866666667,
+   "model": "4개 예보"
   },
   {
    "issue_date": "2026-11-08",
@@ -563,11 +571,12 @@
    "tier": "보통",
    "recommended": 0,
    "actual_low": 0.0,
-   "actual_mid": 164.8066666667
+   "actual_mid": 164.8066666667,
+   "model": "4개 예보"
   }
  ],
  "log_days": 2,
- "generated_at": "2026-12-21T20:17:06+09:00",
+ "generated_at": "2026-12-21T20:19:05+09:00",
  "smp_stale": 0,
  "status": "ok"
 }
