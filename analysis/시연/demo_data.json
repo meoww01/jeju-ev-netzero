@@ -18,7 +18,15 @@
    "ws": 1.1,
    "temp": 10.1,
    "rad": 471,
-   "recommended": 1
+   "recommended": 1,
+   "p_raw": 0.0075,
+   "rec_hours": "11~14시",
+   "verdict": "good",
+   "verdict_text": "충전하기 가장 좋아요",
+   "verdict_note": "",
+   "net_lo": 374.7,
+   "net_hi": 646.3,
+   "sure": 1
   },
   {
    "issue_date": "2026-12-21",
@@ -35,7 +43,15 @@
    "ws": 2.7,
    "temp": 13.2,
    "rad": 286,
-   "recommended": 0
+   "recommended": 0,
+   "p_raw": 0.0084,
+   "rec_hours": "11~14시",
+   "verdict": "no",
+   "verdict_text": "추천일보다 덜 좋아요",
+   "verdict_note": "",
+   "net_lo": 503.1,
+   "net_hi": 774.7,
+   "sure": 1
   },
   {
    "issue_date": "2026-12-21",
@@ -52,7 +68,15 @@
    "ws": 3.3,
    "temp": 12.9,
    "rad": 361,
-   "recommended": 0
+   "recommended": 0,
+   "p_raw": 0.0115,
+   "rec_hours": "11~14시",
+   "verdict": "no",
+   "verdict_text": "추천일보다 덜 좋아요",
+   "verdict_note": "",
+   "net_lo": 462.8,
+   "net_hi": 734.4,
+   "sure": 1
   }
  ],
  "tiers": {
@@ -576,7 +600,7 @@
   }
  ],
  "log_days": 2,
- "generated_at": "2026-12-21T20:41:59+09:00",
+ "generated_at": "2026-12-21T21:04:54+09:00",
  "smp_stale": 0,
  "status": "ok"
 }
