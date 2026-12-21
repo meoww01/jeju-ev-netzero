@@ -6,3 +6,4 @@ matplotlib==3.9.4
 scipy
 openpyxl
 python-pptx
+joblib==1.6.0
