@@ -10,6 +10,7 @@
 5. 기록: analysis/실시간기록/predictions.csv 에 추가(같은 issue_date·model 이 있으면 건너뜀),
    특징값은 analysis/실시간기록/features/{issue}_hourly.csv, {issue}_daily.csv 로 저장.
 6·7. 채점표와 demo_data.json → 저장소 루트 index.html.
+8. (4단계) 모니터링 페이지 monitor.html, 캘린더 구독 파일 calendar.ics. 실패해도 예측 결과는 그대로 둔다.
 --dry: 예측만 출력하고 아무 파일도 쓰지 않는다.
 --status-only: 예측 없이 demo_data.json 의 status='stale', generated_at 만 바꾸고 index.html 을 다시 만든다.
 """
@@ -23,7 +24,7 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
-from jeju_ev import config, decide, models, site, smp, weather
+from jeju_ev import config, decide, ics, models, monitor, site, smp, weather
 from jeju_ev.predict import missing_forecasts, predict_issue
 
 LOG_COLS = ["issue_date", "target", "lead", "dow", "offday", "dem_mid", "dem_peak", "net_mid", "p_low", "tier",
@@ -81,8 +82,28 @@ def status_only(reason: str = "") -> int:
         d["status_reason"] = reason
     site.write_demo_json(d)
     site.render_index()
+    extras(now_kst(), with_monitor=False)
     print("상태만 갱신: stale", reason)
     return 0
+
+
+def extras(stamp: dt.datetime, J=None, Lg=None, with_monitor: bool = True) -> None:
+    """4단계: calendar.ics 와 monitor.html. 실패하면 경고만 남긴다."""
+    try:
+        print("캘린더 갱신", ics.write_ics(stamp))
+    except Exception as e:
+        print("경고: calendar.ics 생성 실패:", e, file=sys.stderr)
+    if not with_monitor:
+        return
+    try:
+        if J is None:
+            J = smp.load_smp()
+            Lg = smp.daily_label_and_lags(J)
+        log = pd.read_csv(config.PREDICTIONS_CSV)
+        data = monitor.build_monitor_json(log, J, Lg, generated_at=stamp.isoformat(timespec="seconds"))
+        print("모니터링 갱신", monitor.render_monitor(data))
+    except Exception as e:
+        print("경고: monitor.html 생성 실패:", e, file=sys.stderr)
 
 
 def main(argv=None) -> int:
@@ -163,6 +184,9 @@ def main(argv=None) -> int:
     site.write_demo_json(data)
     site.render_index()
     print("페이지 갱신", config.INDEX_HTML, "채점된 기록", len(data["log_scored"]))
+
+    # 8. 모니터링과 캘린더
+    extras(stamp, J, Lg)
     return 0
 
 
