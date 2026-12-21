@@ -91,6 +91,12 @@ section { margin-top: 36px; }
 .cal b { display: block; font-size: 16px; }
 .cal p { margin: 4px 0 0; font-size: 14px; color: var(--sub); }
 .cal p.gcal { font-size: 12px; }
+.calhelp { flex-basis: 100%; border-top: 1px solid var(--line); padding-top: 12px; font-size: 14px; }
+.calhelp ol { margin: 8px 0 0; padding-left: 20px; color: var(--sub); font-size: 13px; }
+.calurl { display: flex; gap: 8px; margin-top: 6px; }
+.calurl input { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); font-size: 13px; }
+.calurl .btn { border: 0; cursor: pointer; padding: 8px 14px; border-radius: 999px; background: var(--brand); color: #fff; font-weight: 700; font-size: 14px; flex: none; }
+.calhelp li b { display: inline; font-size: inherit; color: var(--ink); }
 .cal code { font-size: 12px; word-break: break-all; }
 .calbtns { display: flex; gap: 8px; flex-wrap: wrap; }
 .calbtns .btn { display: inline-block; padding: 9px 14px; border-radius: 999px; background: var(--brand); color: #fff; font-weight: 700; font-size: 14px; }
@@ -185,9 +191,19 @@ footer p { margin: 4px 0; }
       </div>
       <div class="calbtns">
         <a class="btn" id="calWebcal" href="webcal://meoww01.github.io/jeju-ev-netzero/calendar.ics">캘린더에 추가</a>
-        <a class="btn ghost" id="calGoogle" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/r?cid=webcal%3A%2F%2Fmeoww01.github.io%2Fjeju-ev-netzero%2Fcalendar.ics">Google 캘린더</a>
+        <a class="btn ghost" id="calGoogle" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/r?cid=webcal://meoww01.github.io/jeju-ev-netzero/calendar.ics">Google 캘린더</a>
         <a class="btn ghost" href="calendar.ics" download>.ics 받기</a>
         <a class="btn ghost" href="monitor.html">예보 성적 보기</a>
+      </div>
+      <div class="calhelp" id="calHelp" hidden>
+        <b>구독 주소</b>
+        <div class="calurl"><input id="calUrlBox" readonly><button type="button" class="btn" id="calCopy">복사</button></div>
+        <ol>
+          <li><b>Google 캘린더</b>: 위 'Google 캘린더' 버튼을 누르면 바로 구독 창이 열려요. 또는 왼쪽 '다른 캘린더 +' → 'URL로 추가'에 주소를 붙여 넣으세요.</li>
+          <li><b>Outlook</b>: '캘린더 추가' → '웹에서 구독'에 주소를 붙여 넣으세요.</li>
+          <li><b>Mac 캘린더</b>: 파일 → 새로운 캘린더 구독에 주소를 붙여 넣으세요.</li>
+          <li><b>휴대폰</b>: 이 페이지를 휴대폰에서 열고 '캘린더에 추가'를 누르면 바로 구독돼요.</li>
+        </ol>
       </div>
     </div>
   </section>
@@ -360,7 +376,22 @@ document.getElementById('strip').innerHTML = H.map(r => {
   const wc = url.replace(/^https?:/, 'webcal:');
   document.getElementById('icsUrl').textContent = url;
   document.getElementById('calWebcal').href = wc;
-  document.getElementById('calGoogle').href = 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(wc);
+  document.getElementById('calGoogle').href = 'https://calendar.google.com/calendar/r?cid=' + wc;
+  document.getElementById('calUrlBox').value = url;
+  // 휴대폰은 webcal 로 바로 구독, 컴퓨터는 webcal 처리기가 없을 때가 많아 주소와 복사 버튼을 보여 준다
+  const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const help = document.getElementById('calHelp');
+  document.getElementById('calWebcal').addEventListener('click', e => {
+    if (mobile) return;
+    e.preventDefault();
+    help.hidden = false;
+    document.getElementById('calUrlBox').select();
+  });
+  document.getElementById('calCopy').addEventListener('click', async ev => {
+    const box = document.getElementById('calUrlBox'), b = ev.currentTarget;
+    try { await navigator.clipboard.writeText(url); } catch (_) { box.select(); document.execCommand('copy'); }
+    b.textContent = '복사됨'; setTimeout(() => { b.textContent = '복사'; }, 1500);
+  });
 })();
 </script>
 </body>
