@@ -1,0 +1,48 @@
+name: daily-forecast
+# 매일 21:10 KST 에 예측·기록·페이지 갱신 (docs/STAGE0.md 4절). 23:10 KST 는 재시도(이미 기록됐으면 아무것도 안 함).
+on:
+  schedule:
+    - cron: '10 12 * * *'   # 21:10 KST
+    - cron: '10 14 * * *'   # 23:10 KST 재시도
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: '기준일 YYYY-MM-DD (비우면 KST 오늘)'
+        required: false
+permissions:
+  contents: write
+concurrency:
+  group: daily-forecast
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'   # numpy==2.0.2 는 3.13 wheel 이 없다
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: 예측
+        id: pred
+        continue-on-error: true
+        env:
+          ISSUE: ${{ github.event.inputs.issue }}
+        run: python predict_daily.py ${ISSUE:+--issue "$ISSUE"}
+      - name: 실패 시 상태만 갱신
+        if: steps.pred.outcome == 'failure'
+        run: python predict_daily.py --status-only
+      - name: 커밋
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html analysis/시연/demo_data.json analysis/실시간기록 analysis/raw/smp_recent.csv
+          git diff --cached --quiet || git commit -m "daily: $(TZ=Asia/Seoul date +%F)"
+          git push
+      - name: 예측 실패 알림
+        if: steps.pred.outcome == 'failure'
+        run: |
+          echo "::warning::예측이 실패해 페이지를 지연 상태로만 갱신했습니다."
+          exit 1
