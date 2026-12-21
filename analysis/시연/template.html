@@ -38,6 +38,9 @@ a { color: var(--brand); text-decoration: none; }
 .alert[hidden] { display: none; }
 .live { margin: 12px 0 0; font-size: 13px; color: var(--sub); }
 
+.day .hours { font-size: 13px; margin-top: 10px; color: var(--sub); }
+.day .hours b { color: inherit; font-weight: 700; }
+.day .vnote { font-size: 12px; margin-top: 6px; color: var(--sub); }
 /* 추천 히어로 */
 .hero { margin-top: 20px; border-radius: 24px; padding: 28px 24px; color: #fff; background: linear-gradient(135deg, #1f7a4d 0%, #2fa36b 60%, #6cc48f 100%); position: relative; overflow: hidden; box-shadow: var(--shadow); }
 .hero::after { content: ""; position: absolute; right: -60px; top: -60px; width: 240px; height: 240px; border-radius: 50%; background: rgba(255,255,255,.12); }
@@ -144,7 +147,7 @@ footer p { margin: 4px 0; }
   <div class="hero">
     <div class="eyebrow">앞으로 사흘 중 충전하기 가장 좋은 날</div>
     <h1 id="heroDate"></h1>
-    <div class="time">낮 11시 ~ 오후 2시 충전 추천</div>
+    <div class="time" id="heroTime">낮 11시 ~ 오후 2시 충전 추천</div>
     <p id="heroWhy"></p>
     <div class="chips" id="heroChips"></div>
     <svg class="icon" id="heroIcon" viewBox="0 0 64 64"></svg>
@@ -249,11 +252,14 @@ document.getElementById('heroChips').innerHTML = [
   best.offday ? '주말·공휴일' : '평일'
 ].map(t => `<span class="chip">${t}</span>`).join('');
 document.getElementById('heroIcon').innerHTML = icon(best.cloud);
+if (best.rec_hours) document.getElementById('heroTime').textContent = `추천 시간 ${best.rec_hours}`;
+if (best.verdict_note) document.getElementById('heroWhy').textContent += ` ${best.verdict_note}.`;
 
 document.getElementById('days').innerHTML = F.map(f => {
   const t = pd(f.target);
   const room = mx === mn ? 100 : Math.round(15 + 85 * (mx - f.net_mid) / (mx - mn));
-  const verdict = f.recommended ? ['good', '충전하기 좋아요'] : (room >= 60 ? ['ok', '괜찮아요'] : ['no', '다른 날을 추천해요']);
+  const verdict = f.verdict ? [f.verdict, f.verdict_text]
+    : (f.recommended ? ['good', '충전하기 좋아요'] : (room >= 60 ? ['ok', '괜찮아요'] : ['no', '다른 날을 추천해요']));
   return `<article class="day${f.recommended ? ' best' : ''}">
     ${f.recommended ? '<span class="badge">추천</span>' : ''}
     <div class="when">${WHEN[f.lead]}</div>
@@ -261,7 +267,9 @@ document.getElementById('days').innerHTML = F.map(f => {
     <div class="wx"><svg viewBox="0 0 64 64">${icon(f.cloud)}</svg><div><div class="t">${Math.round(f.temp)}°</div><div class="d">${wxText(f.cloud)} · 바람 ${f.ws}m/s</div></div></div>
     <div class="meter"><div class="lbl"><span>낮 전력 여유</span><b>${room >= 60 ? '많음' : (room >= 35 ? '보통' : '적음')}</b></div><div class="bar"><i style="width:${room}%;background:${f.recommended ? 'var(--brand)' : 'var(--brand-2)'}"></i></div></div>
     <div class="meter"><div class="lbl"><span>전기 남을 가능성</span><b style="color:${TIERCOL[f.tier]}">${f.tier}</b></div><div class="bar"><i style="width:${Math.max(4, Math.round(f.p_low * 100))}%;background:${TIERCOL[f.tier]}"></i></div></div>
+    ${f.rec_hours ? `<div class="hours">추천 시간 <b>${f.rec_hours}</b></div>` : ''}
     <div class="verdict ${verdict[0]}">${verdict[1]}</div>
+    ${f.verdict_note ? `<div class="vnote">${f.verdict_note}</div>` : ''}
   </article>`;
 }).join('');
 
