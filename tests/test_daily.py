@@ -36,7 +36,8 @@ def test_tiers_and_history_match_1108_demo_data(smp_1108):
     d = site.build_demo_json(cur["asof"], fc, log, J, Lg, generated_at="x", smp_stale=0, freeze=cur["freeze"], extra_keep=())
     assert d["tiers"] == cur["tiers"]
     assert d["history"] == cur["history"]
-    assert d["forecasts"] == cur["forecasts"]
+    stage2 = ("net_lo", "net_hi", "sure")   # 2단계에서 더한 열은 빼고 비교
+    assert [{k: v for k, v in r.items() if k not in stage2} for r in d["forecasts"]] == cur["forecasts"]
     for k in ("op_eval", "discount"):   # NaN 이 있어 JSON 글자로 비교 (원본도 json.dump 로 NaN 을 그대로 씀)
         assert json.dumps(d[k], ensure_ascii=False) == json.dumps(cur[k], ensure_ascii=False)
     assert d["log_days"] == 1 and d["smp_last"] == cur["smp_last"]

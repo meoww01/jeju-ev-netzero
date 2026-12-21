@@ -155,6 +155,7 @@ def main(argv=None) -> int:
     fc = mine if len(mine) else P
     fc = fc[["issue_date", "target", "lead", "dow", "offday", "dem_mid", "dem_peak", "net_mid", "p_low", "tier",
              "cloud", "ws", "temp", "rad", "recommended"]]
+    fc = fc.assign(p_raw=fc.target.astype(str).map(P.set_index(P.target.astype(str)).p_raw))  # 2단계 확실/애매 판정용
     fc = decide.guidance(fc.reset_index(drop=True))  # 1단계: 추천 시간, 하나로 정리한 안내
     data = site.build_demo_json(issue, fc.reset_index(drop=True), log, J, Lg,
                                 generated_at=stamp.isoformat(timespec="seconds"),

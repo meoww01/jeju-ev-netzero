@@ -41,6 +41,13 @@ a { color: var(--brand); text-decoration: none; }
 .day .hours { font-size: 13px; margin-top: 10px; color: var(--sub); }
 .day .hours b { color: inherit; font-weight: 700; }
 .day .vnote { font-size: 12px; margin-top: 6px; color: var(--sub); }
+.day .sure { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; margin-left: 6px; vertical-align: 1px; }
+.day .sure.y { background: var(--brand); color: #fff; }
+.day .sure.n { background: var(--line); color: var(--sub); }
+.day .ci .track { position: relative; height: 8px; border-radius: 999px; background: var(--line); margin-top: 6px; }
+.day .ci .rng { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: var(--brand-2); opacity: .55; }
+.day .ci .pt { position: absolute; top: -3px; width: 3px; height: 14px; border-radius: 2px; background: var(--brand); }
+.day .ci .nums { font-size: 12px; color: var(--sub); margin-top: 4px; }
 /* 추천 히어로 */
 .hero { margin-top: 20px; border-radius: 24px; padding: 28px 24px; color: #fff; background: linear-gradient(135deg, #1f7a4d 0%, #2fa36b 60%, #6cc48f 100%); position: relative; overflow: hidden; box-shadow: var(--shadow); }
 .hero::after { content: ""; position: absolute; right: -60px; top: -60px; width: 240px; height: 240px; border-radius: 50%; background: rgba(255,255,255,.12); }
@@ -266,7 +273,9 @@ document.getElementById('days').innerHTML = F.map(f => {
     <div class="date">${t.getMonth() + 1}.${t.getDate()} (${WEEK[t.getDay()]})</div>
     <div class="wx"><svg viewBox="0 0 64 64">${icon(f.cloud)}</svg><div><div class="t">${Math.round(f.temp)}°</div><div class="d">${wxText(f.cloud)} · 바람 ${f.ws}m/s</div></div></div>
     <div class="meter"><div class="lbl"><span>낮 전력 여유</span><b>${room >= 60 ? '많음' : (room >= 35 ? '보통' : '적음')}</b></div><div class="bar"><i style="width:${room}%;background:${f.recommended ? 'var(--brand)' : 'var(--brand-2)'}"></i></div></div>
-    <div class="meter"><div class="lbl"><span>전기 남을 가능성</span><b style="color:${TIERCOL[f.tier]}">${f.tier}</b></div><div class="bar"><i style="width:${Math.max(4, Math.round(f.p_low * 100))}%;background:${TIERCOL[f.tier]}"></i></div></div>
+    <div class="meter"><div class="lbl"><span>전기 남을 가능성</span><b style="color:${TIERCOL[f.tier]}">${f.tier}${f.sure === undefined ? '' : `<span class="sure ${f.sure ? 'y' : 'n'}" title="과거 개발 구간에서 확실한 날의 판단 적중률 96.7%, 애매한 날 82.1%">${f.sure ? '확실' : '애매'}</span>`}</b></div><div class="bar"><i style="width:${Math.max(4, Math.round(f.p_low * 100))}%;background:${TIERCOL[f.tier]}"></i></div></div>
+    ${f.net_lo === undefined ? '' : (() => { const a = Math.min(...F.map(x => x.net_lo)), b = Math.max(...F.map(x => x.net_hi)), x = v => (100 * (v - a) / (b - a)).toFixed(1);
+      return `<div class="meter ci"><div class="lbl"><span>낮 순부하 예측 (90% 구간)</span><b>${Math.round(f.net_mid)} MW</b></div><div class="track"><span class="rng" style="left:${x(f.net_lo)}%;width:${x(f.net_hi) - x(f.net_lo)}%"></span><span class="pt" style="left:calc(${x(f.net_mid)}% - 1px)"></span></div><div class="nums">${Math.round(f.net_lo)} ~ ${Math.round(f.net_hi)} MW · 낮을수록 전기가 남아요</div></div>`; })()}
     ${f.rec_hours ? `<div class="hours">추천 시간 <b>${f.rec_hours}</b></div>` : ''}
     <div class="verdict ${verdict[0]}">${verdict[1]}</div>
     ${f.verdict_note ? `<div class="vnote">${f.verdict_note}</div>` : ''}

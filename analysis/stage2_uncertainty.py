@@ -34,6 +34,15 @@ def bci(x, L=B_L):
     return [round(float(v), 3) for v in np.percentile(o, [2.5, 97.5])]
 
 
+def dm(e1, e2, lag=7):
+    """두 손실 시계열의 평균 차이에 대한 DM 통계량(Newey-West). 반환 (통계량, 양측 p). stage1과 같다."""
+    from math import erf, sqrt
+    d = np.asarray(e1, float) - np.asarray(e2, float); d = d[~np.isnan(d)]; n = len(d); m = d.mean(); x = d - m
+    g = [x @ x / n] + [x[k:] @ x[:-k] / n for k in range(1, lag + 1)]
+    v = g[0] + 2 * sum((1 - k / (lag + 1)) * g[k] for k in range(1, lag + 1)); z = m / np.sqrt(v / n)
+    return round(float(z), 2), round(float(2 * (1 - 0.5 * (1 + erf(abs(z) / sqrt(2))))), 4)
+
+
 def window(d, days):
     """날 d(목표일) 구간에 쓸 오차: 발표일 d−2 기준 d−3 이전, 최근 days일."""
     end = d - pd.Timedelta(days=3); return err[(err.index <= end) & (err.index > end - pd.Timedelta(days=days))]
@@ -110,3 +119,10 @@ x = D[D.p >= 0.4]; tc.append(dict(판단='할인일, 지정한 날만 정밀도'
                                    전체적중=round(100 * x.low.mean(), 1), 확실적중=round(100 * x[x.p >= 0.7].low.mean(), 1), 애매적중=round(100 * x[x.p < 0.7].low.mean(), 1)))
 TC = pd.DataFrame(tc); TC.to_csv(f'{O}/certain_hit.csv', index=False, encoding='utf-8-sig')
 print('\n[2. 확실한 날 적중률, 개발 구간]'); print(TC.to_string(index=False))
+
+# ---------- 웹용 고정값: 방식 A, 실측 마지막 날 기준 최근 365일 ----------
+import json  # noqa: E402
+e = err[err.index > err.index.max() - pd.Timedelta(days=365)].values
+json.dump(dict(방식='A_365_비대칭', 기준끝=str(err.index.max().date()), 일수=len(e), lo=round(float(np.quantile(e, 0.05)), 1),
+               hi=round(float(np.quantile(e, 0.95)), 1), sure_hi=0.7, sure_lo=0.05),
+          open(f'{O}/interval_params.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1)
