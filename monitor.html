@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>제주 충전 예보 · 모니터링</title>
+<style>
+:root {
+  --bg: #f4f6f3; --card: #ffffff; --ink: #14201b; --sub: #5b6a64; --line: #e3e8e5; --grid: #eef1ef;
+  --brand: #1f7a4d; --brand-soft: #e6f4ec; --accent: #d9731a; --high: #1f7a4d; --mid: #e0a526; --low: #9aa6a1;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0f1513; --card: #18201d; --ink: #e9efec; --sub: #9db0a8; --line: #26312d; --grid: #1f2925;
+    --brand: #43c287; --brand-soft: #173326; --accent: #f6a356; --high: #43c287; --mid: #e8b84a; --low: #6c7a75; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; font-size: 15px; line-height: 1.6; word-break: keep-all; }
+a { color: var(--brand); text-decoration: none; }
+.wrap { max-width: 980px; margin: 0 auto; padding: 0 18px; }
+header { border-bottom: 1px solid var(--line); padding: 14px 0; }
+header .wrap { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+header b { font-size: 18px; }
+.sub { color: var(--sub); font-size: 13px; }
+h2 { font-size: 18px; margin: 32px 0 4px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin-top: 12px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 12px; }
+.kpi { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+.kpi .v { font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.kpi .v small { font-size: 15px; font-weight: 600; color: var(--sub); }
+.kpi .c { font-size: 13px; color: var(--sub); }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
+th, td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--sub); font-weight: 600; font-size: 13px; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--sub); margin-top: 8px; }
+.legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: 4px; margin-right: 6px; }
+svg text { fill: var(--sub); font-size: 11px; }
+.note { font-size: 13px; color: var(--sub); margin-top: 8px; }
+.scroll { overflow-x: auto; }
+.ok { color: var(--brand); font-weight: 700; }
+.miss { color: var(--accent); font-weight: 700; }
+.tag { font-size: 11px; padding: 1px 6px; border-radius: 99px; background: var(--grid); color: var(--sub); }
+.tag.live { background: var(--brand-soft); color: var(--brand); }
+footer { margin: 40px 0 30px; font-size: 13px; color: var(--sub); }
+</style>
+</head>
+<body>
+<header><div class="wrap"><b>모니터링</b><span class="sub"><a href="./">← 제주 충전 예보</a> · <span id="gen"></span></span></div></header>
+<main class="wrap">
+
+<h2>누적 적중률</h2>
+<div class="sub">'높음' 예보가 실제 저가일이었던 비율(정밀도)과 실제 저가일 중 '높음'으로 미리 알린 비율(포착률). 이틀 전 예보 기준.</div>
+<div class="kpis" id="kpis"></div>
+<div class="card"><div id="cumChart"></div>
+<div class="legend"><span><i style="background:var(--brand)"></i>정밀도</span><span><i style="background:var(--accent)"></i>포착률</span><span><i style="background:var(--sub);height:0;border-top:1px dashed var(--sub)"></i>실시간 기록 시작</span></div>
+<p class="note" id="cumNote"></p></div>
+
+<h2>등급별 신뢰도</h2>
+<div class="sub">등급마다 실제로 저가일이었던 비율. 확률이 맞다면 점이 대각선 위에 놓여요.</div>
+<div class="card scroll"><table id="tierTable"></table></div>
+<div class="card"><div id="relChart"></div><p class="note">가로: 예보한 저가일 확률(구간 평균), 세로: 실제 저가일 비율. 점 크기는 일수.</p></div>
+
+<h2>예보 모델별 오차</h2>
+<div class="sub">낮 전력 여유(11~14시 순부하, MW) 예측의 평균 절대 오차. 2025-06~2025-12, 이틀 전 예보.</div>
+<div class="card"><div id="errChart"></div><p class="note" id="errNote"></p></div>
+<div class="card scroll"><table id="errMonthly"></table></div>
+<div class="card scroll"><table id="cover"></table><p class="note">90% 예측 구간(방식 A, 최근 365일 오차 분위수)이 실제값을 담은 비율. 목표 85~95%.</p></div>
+
+<h2>최근 30일 예측과 실제</h2>
+<div class="sub" id="recentSub"></div>
+<div class="card"><div id="recentChart"></div>
+<div class="legend"><span><span class="dot" style="background:var(--high)"></span>높음</span><span><span class="dot" style="background:var(--mid)"></span>보통</span><span><span class="dot" style="background:var(--low)"></span>낮음</span><span>막대: 예보한 저가일 확률 · 테두리: 실제 저가일</span></div></div>
+<div class="card scroll"><table id="recentTable"></table></div>
+
+<h2>실시간 기록 (리드별)</h2>
+<div class="card scroll"><table id="leadTable"></table><p class="note" id="leadNote"></p></div>
+
+<footer>predictions.csv와 2단계 결과 파일(analysis/out_stage2)로 매일 21시에 자동으로 만들어요. 실측 SMP는 전력거래소 공개 자료가 나온 날까지만 채점해요.</footer>
+</main>
+<script>
+const D = {"generated_at": "2026-12-21T21:14:59+09:00", "model": "4개 예보", "smp_last": "2026-12-21", "live": {"issues": 2, "rows": 6, "scored": 3, "first": "2026-11-08", "tiers": {"높음": {"days": 1, "hit": 1, "rate": 1.0}}, "by_lead": [{"lead": 1, "days": 1, "high_days": 0, "high_hit": null, "low_days": 0, "caught": null}, {"lead": 2, "days": 1, "high_days": 1, "high_hit": 1.0, "low_days": 1, "caught": 1.0}, {"lead": 3, "days": 1, "high_days": 0, "high_hit": null, "low_days": 0, "caught": null}], "rec_days": 1, "rec_hit": 1}, "oos": {"start": "2025-12-01", "end": "2026-11-07", "days": 342, "tiers": {"낮음": {"days": 238, "hit": 8, "rate": 0.034}, "높음": {"days": 37, "hit": 26, "rate": 0.703}, "보통": {"days": 67, "hit": 20, "rate": 0.299}}}, "combined_tiers": {"낮음": {"days": 238, "hit": 8, "rate": 0.034}, "높음": {"days": 38, "hit": 27, "rate": 0.711}, "보통": {"days": 67, "hit": 20, "rate": 0.299}}, "cumulative": [{"date": "2025-12-01", "precision": null, "recall": null}, {"date": "2025-12-02", "precision": null, "recall": null}, {"date": "2025-12-03", "precision": null, "recall": null}, {"date": "2025-12-04", "precision": null, "recall": null}, {"date": "2025-12-05", "precision": null, "recall": null}, {"date": "2025-12-06", "precision": null, "recall": null}, {"date": "2025-12-07", "precision": null, "recall": 0.0}, {"date": "2025-12-08", "precision": null, "recall": 0.0}, {"date": "2025-12-09", "precision": null, "recall": 0.0}, {"date": "2025-12-10", "precision": null, "recall": 0.0}, {"date": "2025-12-11", "precision": null, "recall": 0.0}, {"date": "2025-12-12", "precision": null, "recall": 0.0}, {"date": "2025-12-13", "precision": null, "recall": 0.0}, {"date": "2025-12-14", "precision": null, "recall": 0.0}, {"date": "2025-12-15", "precision": null, "recall": 0.0}, {"date": "2025-12-16", "precision": null, "recall": 0.0}, {"date": "2025-12-17", "precision": null, "recall": 0.0}, {"date": "2025-12-18", "precision": null, "recall": 0.0}, {"date": "2025-12-19", "precision": null, "recall": 0.0}, {"date": "2025-12-20", "precision": null, "recall": 0.0}, {"date": "2025-12-21", "precision": null, "recall": 0.0}, {"date": "2025-12-22", "precision": null, "recall": 0.0}, {"date": "2025-12-23", "precision": null, "recall": 0.0}, {"date": "2025-12-24", "precision": null, "recall": 0.0}, {"date": "2025-12-25", "precision": null, "recall": 0.0}, {"date": "2025-12-26", "precision": null, "recall": 0.0}, {"date": "2025-12-27", "precision": null, "recall": 0.0}, {"date": "2025-12-28", "precision": null, "recall": 0.0}, {"date": "2025-12-29", "precision": null, "recall": 0.0}, {"date": "2025-12-30", "precision": null, "recall": 0.0}, {"date": "2025-12-31", "precision": null, "recall": 0.0}, {"date": "2026-01-01", "precision": null, "recall": 0.0}, {"date": "2026-01-02", "precision": null, "recall": 0.0}, {"date": "2026-01-03", "precision": null, "recall": 0.0}, {"date": "2026-01-04", "precision": null, "recall": 0.0}, {"date": "2026-01-05", "precision": null, "recall": 0.0}, {"date": "2026-01-06", "precision": null, "recall": 0.0}, {"date": "2026-01-07", "precision": null, "recall": 0.0}, {"date": "2026-01-08", "precision": null, "recall": 0.0}, {"date": "2026-01-09", "precision": null, "recall": 0.0}, {"date": "2026-01-10", "precision": null, "recall": 0.0}, {"date": "2026-01-11", "precision": null, "recall": 0.0}, {"date": "2026-01-12", "precision": null, "recall": 0.0}, {"date": "2026-01-13", "precision": null, "recall": 0.0}, {"date": "2026-01-14", "precision": null, "recall": 0.0}, {"date": "2026-01-15", "precision": null, "recall": 0.0}, {"date": "2026-01-16", "precision": null, "recall": 0.0}, {"date": "2026-01-17", "precision": null, "recall": 0.0}, {"date": "2026-01-18", "precision": null, "recall": 0.0}, {"date": "2026-01-19", "precision": null, "recall": 0.0}, {"date": "2026-01-20", "precision": null, "recall": 0.0}, {"date": "2026-01-21", "precision": null, "recall": 0.0}, {"date": "2026-01-22", "precision": null, "recall": 0.0}, {"date": "2026-01-23", "precision": null, "recall": 0.0}, {"date": "2026-01-24", "precision": 0.0, "recall": 0.0}, {"date": "2026-01-25", "precision": 0.5, "recall": 0.2}, {"date": "2026-01-26", "precision": 0.5, "recall": 0.2}, {"date": "2026-01-27", "precision": 0.5, "recall": 0.2}, {"date": "2026-01-28", "precision": 0.5, "recall": 0.2}, {"date": "2026-01-29", "precision": 0.5, "recall": 0.2}, {"date": "2026-01-30", "precision": 0.5, "recall": 0.2}, {"date": "2026-01-31", "precision": 0.5, "recall": 0.17}, {"date": "2026-02-01", "precision": 0.5, "recall": 0.14}, {"date": "2026-02-02", "precision": 0.5, "recall": 0.14}, {"date": "2026-02-03", "precision": 0.5, "recall": 0.14}, {"date": "2026-02-04", "precision": 0.5, "recall": 0.14}, {"date": "2026-02-05", "precision": 0.5, "recall": 0.14}, {"date": "2026-02-06", "precision": 0.5, "recall": 0.12}, {"date": "2026-02-07", "precision": 0.5, "recall": 0.12}, {"date": "2026-02-08", "precision": 0.5, "recall": 0.12}, {"date": "2026-02-09", "precision": 0.5, "recall": 0.12}, {"date": "2026-02-10", "precision": 0.5, "recall": 0.12}, {"date": "2026-02-11", "precision": 0.5, "recall": 0.12}, {"date": "2026-02-12", "precision": 0.5, "recall": 0.12}, {"date": "2026-02-13", "precision": 0.5, "recall": 0.12}, {"date": "2026-02-14", "precision": 0.5, "recall": 0.12}, {"date": "2026-02-15", "precision": 0.33, "recall": 0.12}, {"date": "2026-02-16", "precision": 0.33, "recall": 0.12}, {"date": "2026-02-17", "precision": 0.5, "recall": 0.22}, {"date": "2026-02-18", "precision": 0.6, "recall": 0.3}, {"date": "2026-02-19", "precision": 0.6, "recall": 0.3}, {"date": "2026-02-20", "precision": 0.5, "recall": 0.3}, {"date": "2026-02-21", "precision": 0.57, "recall": 0.36}, {"date": "2026-02-22", "precision": 0.5, "recall": 0.36}, {"date": "2026-02-23", "precision": 0.44, "recall": 0.36}, {"date": "2026-02-24", "precision": 0.44, "recall": 0.36}, {"date": "2026-02-25", "precision": 0.44, "recall": 0.36}, {"date": "2026-02-26", "precision": 0.44, "recall": 0.36}, {"date": "2026-02-27", "precision": 0.44, "recall": 0.36}, {"date": "2026-02-28", "precision": 0.44, "recall": 0.33}, {"date": "2026-03-01", "precision": 0.44, "recall": 0.33}, {"date": "2026-03-02", "precision": 0.44, "recall": 0.33}, {"date": "2026-03-03", "precision": 0.44, "recall": 0.33}, {"date": "2026-03-04", "precision": 0.44, "recall": 0.31}, {"date": "2026-03-05", "precision": 0.44, "recall": 0.31}, {"date": "2026-03-06", "precision": 0.44, "recall": 0.29}, {"date": "2026-03-07", "precision": 0.5, "recall": 0.33}, {"date": "2026-03-08", "precision": 0.45, "recall": 0.33}, {"date": "2026-03-09", "precision": 0.45, "recall": 0.31}, {"date": "2026-03-10", "precision": 0.45, "recall": 0.29}, {"date": "2026-03-11", "precision": 0.45, "recall": 0.29}, {"date": "2026-03-12", "precision": 0.5, "recall": 0.33}, {"date": "2026-03-13", "precision": 0.54, "recall": 0.37}, {"date": "2026-03-14", "precision": 0.5, "recall": 0.37}, {"date": "2026-03-15", "precision": 0.5, "recall": 0.37}, {"date": "2026-03-16", "precision": 0.5, "recall": 0.37}, {"date": "2026-03-17", "precision": 0.5, "recall": 0.37}, {"date": "2026-03-18", "precision": 0.5, "recall": 0.37}, {"date": "2026-03-19", "precision": 0.53, "recall": 0.4}, {"date": "2026-03-20", "precision": 0.53, "recall": 0.38}, {"date": "2026-03-21", "precision": 0.56, "recall": 0.41}, {"date": "2026-03-22", "precision": 0.56, "recall": 0.41}, {"date": "2026-03-23", "precision": 0.59, "recall": 0.43}, {"date": "2026-03-24", "precision": 0.59, "recall": 0.43}, {"date": "2026-03-25", "precision": 0.59, "recall": 0.43}, {"date": "2026-03-26", "precision": 0.59, "recall": 0.42}, {"date": "2026-03-27", "precision": 0.59, "recall": 0.4}, {"date": "2026-03-28", "precision": 0.61, "recall": 0.42}, {"date": "2026-03-29", "precision": 0.61, "recall": 0.41}, {"date": "2026-03-30", "precision": 0.61, "recall": 0.41}, {"date": "2026-03-31", "precision": 0.61, "recall": 0.41}, {"date": "2026-04-01", "precision": 0.61, "recall": 0.41}, {"date": "2026-04-02", "precision": 0.63, "recall": 0.43}, {"date": "2026-04-03", "precision": 0.63, "recall": 0.43}, {"date": "2026-04-04", "precision": 0.63, "recall": 0.43}, {"date": "2026-04-05", "precision": 0.65, "recall": 0.45}, {"date": "2026-04-06", "precision": 0.65, "recall": 0.45}, {"date": "2026-04-07", "precision": 0.67, "recall": 0.47}, {"date": "2026-04-08", "precision": 0.67, "recall": 0.47}, {"date": "2026-04-09", "precision": 0.67, "recall": 0.47}, {"date": "2026-04-10", "precision": 0.64, "recall": 0.47}, {"date": "2026-04-11", "precision": 0.61, "recall": 0.47}, {"date": "2026-04-12", "precision": 0.61, "recall": 0.47}, {"date": "2026-04-13", "precision": 0.61, "recall": 0.47}, {"date": "2026-04-14", "precision": 0.61, "recall": 0.47}, {"date": "2026-04-15", "precision": 0.61, "recall": 0.47}, {"date": "2026-04-16", "precision": 0.58, "recall": 0.47}, {"date": "2026-04-17", "precision": 0.58, "recall": 0.47}, {"date": "2026-04-18", "precision": 0.58, "recall": 0.47}, {"date": "2026-04-19", "precision": 0.58, "recall": 0.47}, {"date": "2026-04-20", "precision": 0.58, "recall": 0.47}, {"date": "2026-04-21", "precision": 0.58, "recall": 0.47}, {"date": "2026-04-22", "precision": 0.58, "recall": 0.47}, {"date": "2026-04-23", "precision": 0.58, "recall": 0.47}, {"date": "2026-04-24", "precision": 0.58, "recall": 0.45}, {"date": "2026-04-25", "precision": 0.6, "recall": 0.47}, {"date": "2026-04-26", "precision": 0.6, "recall": 0.47}, {"date": "2026-04-27", "precision": 0.6, "recall": 0.47}, {"date": "2026-04-28", "precision": 0.6, "recall": 0.45}, {"date": "2026-04-29", "precision": 0.6, "recall": 0.45}, {"date": "2026-04-30", "precision": 0.6, "recall": 0.45}, {"date": "2026-05-01", "precision": 0.62, "recall": 0.47}, {"date": "2026-05-02", "precision": 0.62, "recall": 0.47}, {"date": "2026-05-03", "precision": 0.62, "recall": 0.47}, {"date": "2026-05-04", "precision": 0.63, "recall": 0.49}, {"date": "2026-05-05", "precision": 0.64, "recall": 0.5}, {"date": "2026-05-06", "precision": 0.62, "recall": 0.5}, {"date": "2026-05-07", "precision": 0.62, "recall": 0.5}, {"date": "2026-05-08", "precision": 0.63, "recall": 0.51}, {"date": "2026-05-09", "precision": 0.63, "recall": 0.5}, {"date": "2026-05-10", "precision": 0.65, "recall": 0.51}, {"date": "2026-05-11", "precision": 0.65, "recall": 0.5}, {"date": "2026-05-12", "precision": 0.65, "recall": 0.5}, {"date": "2026-05-13", "precision": 0.65, "recall": 0.5}, {"date": "2026-05-14", "precision": 0.65, "recall": 0.5}, {"date": "2026-05-15", "precision": 0.65, "recall": 0.49}, {"date": "2026-05-16", "precision": 0.65, "recall": 0.49}, {"date": "2026-05-17", "precision": 0.65, "recall": 0.49}, {"date": "2026-05-18", "precision": 0.65, "recall": 0.49}, {"date": "2026-05-19", "precision": 0.65, "recall": 0.49}, {"date": "2026-05-20", "precision": 0.65, "recall": 0.49}, {"date": "2026-05-21", "precision": 0.65, "recall": 0.49}, {"date": "2026-05-22", "precision": 0.65, "recall": 0.49}, {"date": "2026-05-23", "precision": 0.65, "recall": 0.49}, {"date": "2026-05-24", "precision": 0.65, "recall": 0.49}, {"date": "2026-05-25", "precision": 0.65, "recall": 0.49}, {"date": "2026-05-26", "precision": 0.65, "recall": 0.49}, {"date": "2026-05-27", "precision": 0.65, "recall": 0.49}, {"date": "2026-05-28", "precision": 0.65, "recall": 0.49}, {"date": "2026-05-29", "precision": 0.65, "recall": 0.49}, {"date": "2026-05-30", "precision": 0.65, "recall": 0.49}, {"date": "2026-05-31", "precision": 0.65, "recall": 0.49}, {"date": "2026-06-01", "precision": 0.65, "recall": 0.49}, {"date": "2026-06-02", "precision": 0.65, "recall": 0.49}, {"date": "2026-06-03", "precision": 0.65, "recall": 0.49}, {"date": "2026-06-04", "precision": 0.65, "recall": 0.49}, {"date": "2026-06-05", "precision": 0.65, "recall": 0.49}, {"date": "2026-06-06", "precision": 0.65, "recall": 0.49}, {"date": "2026-06-07", "precision": 0.65, "recall": 0.49}, {"date": "2026-06-08", "precision": 0.65, "recall": 0.49}, {"date": "2026-06-09", "precision": 0.65, "recall": 0.49}, {"date": "2026-06-10", "precision": 0.65, "recall": 0.49}, {"date": "2026-06-11", "precision": 0.65, "recall": 0.49}, {"date": "2026-06-12", "precision": 0.65, "recall": 0.49}, {"date": "2026-06-13", "precision": 0.65, "recall": 0.49}, {"date": "2026-06-14", "precision": 0.65, "recall": 0.49}, {"date": "2026-06-15", "precision": 0.65, "recall": 0.49}, {"date": "2026-06-16", "precision": 0.65, "recall": 0.49}, {"date": "2026-06-17", "precision": 0.65, "recall": 0.49}, {"date": "2026-06-18", "precision": 0.65, "recall": 0.49}, {"date": "2026-06-19", "precision": 0.65, "recall": 0.49}, {"date": "2026-06-20", "precision": 0.65, "recall": 0.49}, {"date": "2026-06-21", "precision": 0.65, "recall": 0.49}, {"date": "2026-06-22", "precision": 0.65, "recall": 0.49}, {"date": "2026-06-23", "precision": 0.65, "recall": 0.49}, {"date": "2026-06-24", "precision": 0.65, "recall": 0.49}, {"date": "2026-06-25", "precision": 0.65, "recall": 0.49}, {"date": "2026-06-26", "precision": 0.65, "recall": 0.49}, {"date": "2026-06-27", "precision": 0.65, "recall": 0.49}, {"date": "2026-06-28", "precision": 0.65, "recall": 0.49}, {"date": "2026-06-29", "precision": 0.65, "recall": 0.49}, {"date": "2026-06-30", "precision": 0.65, "recall": 0.49}, {"date": "2026-07-01", "precision": 0.65, "recall": 0.49}, {"date": "2026-07-02", "precision": 0.65, "recall": 0.49}, {"date": "2026-07-03", "precision": 0.65, "recall": 0.49}, {"date": "2026-07-04", "precision": 0.65, "recall": 0.49}, {"date": "2026-07-05", "precision": 0.65, "recall": 0.49}, {"date": "2026-07-06", "precision": 0.65, "recall": 0.49}, {"date": "2026-07-07", "precision": 0.65, "recall": 0.49}, {"date": "2026-07-08", "precision": 0.65, "recall": 0.49}, {"date": "2026-07-09", "precision": 0.65, "recall": 0.49}, {"date": "2026-07-10", "precision": 0.65, "recall": 0.49}, {"date": "2026-07-11", "precision": 0.65, "recall": 0.49}, {"date": "2026-07-12", "precision": 0.65, "recall": 0.49}, {"date": "2026-07-13", "precision": 0.65, "recall": 0.49}, {"date": "2026-07-14", "precision": 0.65, "recall": 0.49}, {"date": "2026-07-15", "precision": 0.65, "recall": 0.49}, {"date": "2026-07-16", "precision": 0.65, "recall": 0.49}, {"date": "2026-07-17", "precision": 0.65, "recall": 0.49}, {"date": "2026-07-18", "precision": 0.65, "recall": 0.49}, {"date": "2026-07-19", "precision": 0.65, "recall": 0.49}, {"date": "2026-07-20", "precision": 0.65, "recall": 0.49}, {"date": "2026-07-21", "precision": 0.65, "recall": 0.49}, {"date": "2026-07-22", "precision": 0.65, "recall": 0.49}, {"date": "2026-07-23", "precision": 0.65, "recall": 0.49}, {"date": "2026-07-24", "precision": 0.65, "recall": 0.49}, {"date": "2026-07-25", "precision": 0.65, "recall": 0.49}, {"date": "2026-07-26", "precision": 0.65, "recall": 0.49}, {"date": "2026-07-27", "precision": 0.65, "recall": 0.49}, {"date": "2026-07-28", "precision": 0.65, "recall": 0.49}, {"date": "2026-07-29", "precision": 0.65, "recall": 0.49}, {"date": "2026-07-30", "precision": 0.65, "recall": 0.49}, {"date": "2026-07-31", "precision": 0.65, "recall": 0.49}, {"date": "2026-08-01", "precision": 0.65, "recall": 0.49}, {"date": "2026-08-02", "precision": 0.65, "recall": 0.49}, {"date": "2026-08-03", "precision": 0.65, "recall": 0.49}, {"date": "2026-08-04", "precision": 0.65, "recall": 0.49}, {"date": "2026-08-05", "precision": 0.65, "recall": 0.49}, {"date": "2026-08-06", "precision": 0.65, "recall": 0.49}, {"date": "2026-08-07", "precision": 0.65, "recall": 0.49}, {"date": "2026-08-08", "precision": 0.65, "recall": 0.49}, {"date": "2026-08-09", "precision": 0.65, "recall": 0.49}, {"date": "2026-08-10", "precision": 0.65, "recall": 0.49}, {"date": "2026-08-11", "precision": 0.65, "recall": 0.49}, {"date": "2026-08-12", "precision": 0.65, "recall": 0.49}, {"date": "2026-08-13", "precision": 0.65, "recall": 0.49}, {"date": "2026-08-14", "precision": 0.65, "recall": 0.49}, {"date": "2026-08-15", "precision": 0.65, "recall": 0.49}, {"date": "2026-08-16", "precision": 0.65, "recall": 0.49}, {"date": "2026-08-17", "precision": 0.65, "recall": 0.49}, {"date": "2026-08-18", "precision": 0.65, "recall": 0.49}, {"date": "2026-08-19", "precision": 0.65, "recall": 0.49}, {"date": "2026-08-20", "precision": 0.65, "recall": 0.49}, {"date": "2026-08-21", "precision": 0.65, "recall": 0.49}, {"date": "2026-08-22", "precision": 0.65, "recall": 0.49}, {"date": "2026-08-23", "precision": 0.65, "recall": 0.49}, {"date": "2026-08-24", "precision": 0.65, "recall": 0.49}, {"date": "2026-08-25", "precision": 0.65, "recall": 0.49}, {"date": "2026-08-26", "precision": 0.65, "recall": 0.49}, {"date": "2026-08-27", "precision": 0.65, "recall": 0.49}, {"date": "2026-08-28", "precision": 0.65, "recall": 0.49}, {"date": "2026-08-29", "precision": 0.65, "recall": 0.49}, {"date": "2026-08-30", "precision": 0.65, "recall": 0.49}, {"date": "2026-08-31", "precision": 0.65, "recall": 0.49}, {"date": "2026-09-01", "precision": 0.65, "recall": 0.49}, {"date": "2026-09-02", "precision": 0.65, "recall": 0.49}, {"date": "2026-09-03", "precision": 0.65, "recall": 0.49}, {"date": "2026-09-04", "precision": 0.65, "recall": 0.49}, {"date": "2026-09-05", "precision": 0.65, "recall": 0.49}, {"date": "2026-09-06", "precision": 0.65, "recall": 0.49}, {"date": "2026-09-07", "precision": 0.65, "recall": 0.49}, {"date": "2026-09-08", "precision": 0.65, "recall": 0.49}, {"date": "2026-09-09", "precision": 0.65, "recall": 0.49}, {"date": "2026-09-10", "precision": 0.65, "recall": 0.49}, {"date": "2026-09-11", "precision": 0.65, "recall": 0.49}, {"date": "2026-09-12", "precision": 0.65, "recall": 0.49}, {"date": "2026-09-13", "precision": 0.65, "recall": 0.49}, {"date": "2026-09-14", "precision": 0.65, "recall": 0.49}, {"date": "2026-09-15", "precision": 0.65, "recall": 0.49}, {"date": "2026-09-16", "precision": 0.65, "recall": 0.49}, {"date": "2026-09-17", "precision": 0.65, "recall": 0.49}, {"date": "2026-09-18", "precision": 0.65, "recall": 0.49}, {"date": "2026-09-19", "precision": 0.65, "recall": 0.49}, {"date": "2026-09-20", "precision": 0.65, "recall": 0.49}, {"date": "2026-09-21", "precision": 0.65, "recall": 0.49}, {"date": "2026-09-22", "precision": 0.65, "recall": 0.49}, {"date": "2026-09-23", "precision": 0.65, "recall": 0.49}, {"date": "2026-09-24", "precision": 0.65, "recall": 0.49}, {"date": "2026-09-25", "precision": 0.65, "recall": 0.48}, {"date": "2026-09-26", "precision": 0.65, "recall": 0.48}, {"date": "2026-09-27", "precision": 0.65, "recall": 0.47}, {"date": "2026-09-28", "precision": 0.65, "recall": 0.47}, {"date": "2026-09-29", "precision": 0.65, "recall": 0.47}, {"date": "2026-09-30", "precision": 0.65, "recall": 0.47}, {"date": "2026-10-01", "precision": 0.65, "recall": 0.47}, {"date": "2026-10-02", "precision": 0.65, "recall": 0.45}, {"date": "2026-10-03", "precision": 0.65, "recall": 0.45}, {"date": "2026-10-04", "precision": 0.65, "recall": 0.45}, {"date": "2026-10-05", "precision": 0.65, "recall": 0.45}, {"date": "2026-10-06", "precision": 0.65, "recall": 0.44}, {"date": "2026-10-07", "precision": 0.65, "recall": 0.44}, {"date": "2026-10-08", "precision": 0.65, "recall": 0.44}, {"date": "2026-10-09", "precision": 0.65, "recall": 0.44}, {"date": "2026-10-10", "precision": 0.65, "recall": 0.44}, {"date": "2026-10-11", "precision": 0.65, "recall": 0.44}, {"date": "2026-10-12", "precision": 0.65, "recall": 0.44}, {"date": "2026-10-13", "precision": 0.65, "recall": 0.44}, {"date": "2026-10-14", "precision": 0.66, "recall": 0.46}, {"date": "2026-10-15", "precision": 0.66, "recall": 0.46}, {"date": "2026-10-16", "precision": 0.66, "recall": 0.46}, {"date": "2026-10-17", "precision": 0.66, "recall": 0.45}, {"date": "2026-10-18", "precision": 0.66, "recall": 0.45}, {"date": "2026-10-19", "precision": 0.66, "recall": 0.45}, {"date": "2026-10-20", "precision": 0.66, "recall": 0.45}, {"date": "2026-10-21", "precision": 0.66, "recall": 0.45}, {"date": "2026-10-22", "precision": 0.67, "recall": 0.46}, {"date": "2026-10-23", "precision": 0.67, "recall": 0.46}, {"date": "2026-10-24", "precision": 0.67, "recall": 0.46}, {"date": "2026-10-25", "precision": 0.67, "recall": 0.46}, {"date": "2026-10-26", "precision": 0.67, "recall": 0.46}, {"date": "2026-10-27", "precision": 0.68, "recall": 0.47}, {"date": "2026-10-28", "precision": 0.68, "recall": 0.46}, {"date": "2026-10-29", "precision": 0.68, "recall": 0.46}, {"date": "2026-10-30", "precision": 0.68, "recall": 0.46}, {"date": "2026-10-31", "precision": 0.69, "recall": 0.47}, {"date": "2026-11-01", "precision": 0.69, "recall": 0.47}, {"date": "2026-11-02", "precision": 0.69, "recall": 0.46}, {"date": "2026-11-03", "precision": 0.69, "recall": 0.46}, {"date": "2026-11-04", "precision": 0.69, "recall": 0.46}, {"date": "2026-11-05", "precision": 0.69, "recall": 0.46}, {"date": "2026-11-06", "precision": 0.69, "recall": 0.47}, {"date": "2026-11-07", "precision": 0.7, "recall": 0.48}, {"date": "2026-11-10", "precision": 0.71, "recall": 0.49}], "reliability": [{"lo": 0.0, "hi": 0.1, "n": 238, "pred": 0.03, "obs": 0.03}, {"lo": 0.1, "hi": 0.2, "n": 38, "pred": 0.14, "obs": 0.08}, {"lo": 0.2, "hi": 0.3, "n": 14, "pred": 0.23, "obs": 0.36}, {"lo": 0.3, "hi": 0.5, "n": 27, "pred": 0.39, "obs": 0.63}, {"lo": 0.5, "hi": 0.7, "n": 19, "pred": 0.6, "obs": 0.89}, {"lo": 0.7, "hi": 1.0, "n": 7, "pred": 0.78, "obs": 0.71}], "recent30": [{"date": "2026-10-10", "p": 0.03, "tier": "낮음", "actual": 0, "mid": 106.71, "src": "표본 외"}, {"date": "2026-10-11", "p": 0.04, "tier": "낮음", "actual": 0, "mid": 106.85, "src": "표본 외"}, {"date": "2026-10-12", "p": 0.02, "tier": "낮음", "actual": 0, "mid": 107.85, "src": "표본 외"}, {"date": "2026-10-13", "p": 0.03, "tier": "낮음", "actual": 0, "mid": 166.48, "src": "표본 외"}, {"date": "2026-10-14", "p": 0.44, "tier": "높음", "actual": 1, "mid": 0.0, "src": "표본 외"}, {"date": "2026-10-15", "p": 0.05, "tier": "낮음", "actual": 0, "mid": 105.76, "src": "표본 외"}, {"date": "2026-10-16", "p": 0.06, "tier": "낮음", "actual": 0, "mid": 106.63, "src": "표본 외"}, {"date": "2026-10-17", "p": 0.12, "tier": "보통", "actual": 1, "mid": 35.15, "src": "표본 외"}, {"date": "2026-10-18", "p": 0.08, "tier": "낮음", "actual": 0, "mid": 107.65, "src": "표본 외"}, {"date": "2026-10-19", "p": 0.01, "tier": "낮음", "actual": 0, "mid": 106.46, "src": "표본 외"}, {"date": "2026-10-20", "p": 0.01, "tier": "낮음", "actual": 0, "mid": 107.01, "src": "표본 외"}, {"date": "2026-10-21", "p": 0.1, "tier": "낮음", "actual": 0, "mid": 103.89, "src": "표본 외"}, {"date": "2026-10-22", "p": 0.52, "tier": "높음", "actual": 1, "mid": 34.95, "src": "표본 외"}, {"date": "2026-10-23", "p": 0.01, "tier": "낮음", "actual": 0, "mid": 106.47, "src": "표본 외"}, {"date": "2026-10-24", "p": 0.01, "tier": "낮음", "actual": 0, "mid": 107.02, "src": "표본 외"}, {"date": "2026-10-25", "p": 0.02, "tier": "낮음", "actual": 0, "mid": 106.23, "src": "표본 외"}, {"date": "2026-10-26", "p": 0.04, "tier": "낮음", "actual": 0, "mid": 107.09, "src": "표본 외"}, {"date": "2026-10-27", "p": 0.46, "tier": "높음", "actual": 1, "mid": 0.0, "src": "표본 외"}, {"date": "2026-10-28", "p": 0.35, "tier": "보통", "actual": 1, "mid": 35.47, "src": "표본 외"}, {"date": "2026-10-29", "p": 0.02, "tier": "낮음", "actual": 0, "mid": 167.21, "src": "표본 외"}, {"date": "2026-10-30", "p": 0.12, "tier": "보통", "actual": 0, "mid": 101.32, "src": "표본 외"}, {"date": "2026-10-31", "p": 0.56, "tier": "높음", "actual": 1, "mid": 0.0, "src": "표본 외"}, {"date": "2026-11-01", "p": 0.05, "tier": "낮음", "actual": 0, "mid": 122.36, "src": "표본 외"}, {"date": "2026-11-02", "p": 0.37, "tier": "보통", "actual": 1, "mid": 0.0, "src": "표본 외"}, {"date": "2026-11-03", "p": 0.07, "tier": "낮음", "actual": 0, "mid": 165.47, "src": "표본 외"}, {"date": "2026-11-04", "p": 0.01, "tier": "낮음", "actual": 0, "mid": 174.17, "src": "표본 외"}, {"date": "2026-11-05", "p": 0.04, "tier": "낮음", "actual": 0, "mid": 180.36, "src": "표본 외"}, {"date": "2026-11-06", "p": 0.56, "tier": "높음", "actual": 1, "mid": 0.0, "src": "표본 외"}, {"date": "2026-11-07", "p": 0.73, "tier": "높음", "actual": 1, "mid": 41.95, "src": "표본 외"}, {"date": "2026-11-10", "p": 0.48, "tier": "높음", "actual": 1, "mid": 54.99, "src": "실시간"}], "model_errors": [{"name": "현행", "days": 214, "mae": 28.9, "diff": 0.0}, {"name": "단순평균", "days": 214, "mae": 36.81, "diff": 7.91}, {"name": "가중", "days": 214, "mae": 37.09, "diff": 8.19}, {"name": "단일 ecmwf_ifs025", "days": 214, "mae": 47.61, "diff": 18.71}, {"name": "단일 gfs_global", "days": 214, "mae": 50.21, "diff": 21.31}, {"name": "단일 icon_global", "days": 214, "mae": 48.2, "diff": 19.3}, {"name": "단일 gem_global", "days": 214, "mae": 49.15, "diff": 20.24}], "model_err_monthly": [{"month": "2025-06", "days": 30, "현행": 33.9, "단순평균": 44.51, "가중": 45.87}, {"month": "2025-07", "days": 31, "현행": 25.2, "단순평균": 29.03, "가중": 29.17}, {"month": "2025-08", "days": 31, "현행": 29.74, "단순평균": 40.06, "가중": 40.11}, {"month": "2025-09", "days": 30, "현행": 24.72, "단순평균": 38.75, "가중": 38.72}, {"month": "2025-10", "days": 31, "현행": 26.61, "단순평균": 30.31, "가중": 30.65}, {"month": "2025-11", "days": 30, "현행": 34.63, "단순평균": 41.98, "가중": 42.07}, {"month": "2025-12", "days": 31, "현행": 27.71, "단순평균": 33.5, "가중": 33.54}], "interval_coverage": [{"기간": "전체(실측 있는 날)", "일수": 613, "포함률": 90.2, "CI": "[86.9, 93.0]", "폭": 305.6}, {"기간": "개발 이전 ~2025-05", "일수": 399, "포함률": 87.7, "CI": "[83.7, 91.7]", "폭": 305.6}, {"기간": "개발 2025-06~", "일수": 214, "포함률": 94.9, "CI": "[92.1, 97.7]", "폭": 305.4}]};
+const $ = id => document.getElementById(id);
+const pct = (x, d = 0) => x == null ? '–' : (x * 100).toFixed(d) + '%';
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const NS = 'http://www.w3.org/2000/svg';
+function svg(w, h) { const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', `0 0 ${w} ${h}`); s.setAttribute('width', '100%'); return s; }
+function el(tag, attrs, parent, text) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; parent.appendChild(e); return e; }
+const tierColor = t => css(t === '높음' ? '--high' : t === '보통' ? '--mid' : '--low');
+
+$('gen').textContent = `갱신 ${D.generated_at.replace('T', ' ').slice(0, 16)} · 실측 SMP ${D.smp_last}까지`;
+
+// KPI
+const ct = D.combined_tiers, hi = ct['높음'] || {days: 0, hit: 0};
+const lastCum = D.cumulative.length ? D.cumulative[D.cumulative.length - 1] : {};
+const lv = D.live;
+$('kpis').innerHTML = [
+  [pct(lastCum.precision), `'높음' 정밀도 (${hi.hit}/${hi.days}일)`],
+  [pct(lastCum.recall), '저가일 포착률'],
+  [`${lv.scored}<small>/${lv.rows}</small>`, `실시간 채점된 예보 (기준일 ${lv.issues}일)`],
+  [lv.rec_days ? `${lv.rec_hit}<small>/${lv.rec_days}</small>` : '–', '실시간 추천일이 3일 중 최저가였던 횟수'],
+].map(([v, c]) => `<div class="kpi"><div class="v">${v}</div><div class="c">${c}</div></div>`).join('');
+
+// 누적 적중률 선 그래프
+(function () {
+  const C = D.cumulative, W = 900, H = 240, L = 40, R = 10, T = 10, B = 26, n = C.length;
+  if (!n) { $('cumChart').textContent = '채점된 날이 아직 없어요.'; return; }
+  const s = svg(W, H), x = i => L + (W - L - R) * i / Math.max(1, n - 1), y = v => T + (H - T - B) * (1 - v);
+  for (const v of [0, .25, .5, .75, 1]) { el('line', {x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: css('--grid')}, s); el('text', {x: L - 6, y: y(v) + 4, 'text-anchor': 'end'}, s, (v * 100) + '%'); }
+  let prevM = '';
+  C.forEach((c, i) => { const m = c.date.slice(0, 7); if (m !== prevM && c.date.slice(8) <= '07') { el('text', {x: x(i), y: H - 8, 'text-anchor': 'middle'}, s, m.slice(2).replace('-', '.')); } prevM = m; });
+  for (const [k, col] of [['precision', '--brand'], ['recall', '--accent']]) {
+    let d = ''; C.forEach((c, i) => { if (c[k] == null) return; d += (d ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(c[k]).toFixed(1); });
+    el('path', {d, fill: 'none', stroke: css(col), 'stroke-width': 2}, s);
+  }
+  const liveStart = D.oos.end;
+  const iL = C.findIndex(c => c.date > liveStart);
+  if (iL > 0) el('line', {x1: x(iL), x2: x(iL), y1: T, y2: H - B, stroke: css('--sub'), 'stroke-dasharray': '4 3'}, s);
+  $('cumChart').appendChild(s);
+  $('cumNote').textContent = `${D.oos.start} ~ ${D.oos.end}은 월별 표본 외 보정 결과(${D.oos.days}일), 그 뒤는 실시간 기록(이틀 전 예보, ${D.model})이에요.`;
+})();
+
+// 등급 표
+(function () {
+  const rows = ['높음', '보통', '낮음'].map(t => {
+    const o = D.oos.tiers[t] || {}, l = D.live.tiers[t] || {}, c = D.combined_tiers[t] || {};
+    return `<tr><td><span class="dot" style="background:${tierColor(t)}"></span>${t}</td><td>${o.days ?? 0}</td><td>${pct(o.rate)}</td><td>${l.days ?? 0}</td><td>${l.days ? pct(l.rate) : '–'}</td><td><b>${pct(c.rate)}</b></td></tr>`;
+  }).join('');
+  $('tierTable').innerHTML = `<tr><th>등급</th><th>표본 외 일수</th><th>실제 저가일 비율</th><th>실시간 일수</th><th>실제 저가일 비율</th><th>합계 비율</th></tr>${rows}`;
+})();
+
+// 신뢰도 그림
+(function () {
+  const R = D.reliability, W = 420, H = 300, L = 44, Rm = 12, T = 12, B = 34, s = svg(W, H);
+  const x = v => L + (W - L - Rm) * v, y = v => T + (H - T - B) * (1 - v);
+  for (const v of [0, .25, .5, .75, 1]) {
+    el('line', {x1: L, x2: W - Rm, y1: y(v), y2: y(v), stroke: css('--grid')}, s);
+    el('text', {x: L - 6, y: y(v) + 4, 'text-anchor': 'end'}, s, (v * 100) + '%');
+    el('text', {x: x(v), y: H - 16, 'text-anchor': 'middle'}, s, (v * 100) + '%');
+  }
+  el('line', {x1: x(0), y1: y(0), x2: x(1), y2: y(1), stroke: css('--sub'), 'stroke-dasharray': '4 3'}, s);
+  const mx = Math.max(...R.map(r => r.n), 1);
+  R.forEach(r => { if (r.pred == null) return;
+    const c = el('circle', {cx: x(r.pred), cy: y(r.obs), r: 4 + 10 * Math.sqrt(r.n / mx), fill: css('--brand'), 'fill-opacity': .75}, s);
+    el('title', {}, c, `확률 ${pct(r.lo)}~${pct(r.hi)}: ${r.n}일, 예보 평균 ${pct(r.pred)}, 실제 ${pct(r.obs)}`); });
+  el('text', {x: (W + L) / 2, y: H - 2, 'text-anchor': 'middle'}, s, '예보한 확률');
+  s.style.maxWidth = '460px'; $('relChart').appendChild(s);
+})();
+
+// 예보 모델별 오차 막대
+(function () {
+  const E = D.model_errors; if (!E.length) { $('errChart').textContent = '결과 파일이 없어요.'; return; }
+  const name = n => ({'현행': '현행 (네 모델 평균 입력)', '단순평균': '모델별 예측 단순평균', '가중': '최근 90일 성적 가중'}[n] || n.replace('단일 ', '') + ' 단독');
+  const W = 900, rowH = 30, L = 230, Rm = 60, H = rowH * E.length + 10, s = svg(W, H), mx = Math.max(...E.map(e => e.mae));
+  E.forEach((e, i) => {
+    const yy = 5 + i * rowH, w = (W - L - Rm) * e.mae / mx;
+    el('text', {x: L - 10, y: yy + 19, 'text-anchor': 'end', style: 'font-size:13px'}, s, name(e.name));
+    el('rect', {x: L, y: yy + 6, width: w, height: 18, rx: 4, fill: css(i === 0 ? '--brand' : '--low')}, s);
+    el('text', {x: L + w + 6, y: yy + 19, style: 'font-size:13px;fill:' + css('--ink')}, s, e.mae.toFixed(1) + ' MW');
+  });
+  $('errChart').appendChild(s);
+  $('errNote').textContent = `${E[0].days}일 기준. 운영 중인 방식은 '현행'이에요. 단일 모델은 같은 net_s 모델에 그 모델의 기상값만 넣은 결과예요. 가중 앙상블은 현행보다 나빠 채택하지 않았어요(2단계).`;
+  const M = D.model_err_monthly;
+  $('errMonthly').innerHTML = '<tr><th>월</th><th>일수</th><th>현행</th><th>단순평균</th><th>가중</th></tr>' +
+    M.map(m => `<tr><td>${m.month}</td><td>${m.days}</td><td><b>${m['현행']?.toFixed(1)}</b></td><td>${m['단순평균']?.toFixed(1)}</td><td>${m['가중']?.toFixed(1)}</td></tr>`).join('');
+  const C = D.interval_coverage || [];
+  $('cover').innerHTML = '<tr><th>기간</th><th>일수</th><th>포함률</th><th>95% CI</th><th>평균 폭</th></tr>' +
+    C.map(c => `<tr><td>${c['기간']}</td><td>${c['일수']}</td><td><b>${c['포함률']}%</b></td><td>${c.CI}</td><td>${c['폭']} MW</td></tr>`).join('');
+})();
+
+// 최근 30일
+(function () {
+  const R = D.recent30; if (!R.length) { $('recentChart').textContent = '채점된 날이 아직 없어요.'; return; }
+  $('recentSub').textContent = `실측이 나온 가장 최근 ${R.length}일 (${R[0].date} ~ ${R[R.length - 1].date}). 이틀 전 예보의 저가일 확률과 실제 11~14시 SMP.`;
+  const W = 900, H = 230, L = 40, Rm = 46, T = 10, B = 30, s = svg(W, H), n = R.length, bw = (W - L - Rm) / n;
+  const y = v => T + (H - T - B) * (1 - v);
+  const mids = R.map(r => r.mid).filter(v => v != null), mmax = Math.max(...mids, 1) * 1.1;
+  const y2 = v => T + (H - T - B) * (1 - v / mmax);
+  for (const v of [0, .5, 1]) { el('line', {x1: L, x2: W - Rm, y1: y(v), y2: y(v), stroke: css('--grid')}, s); el('text', {x: L - 6, y: y(v) + 4, 'text-anchor': 'end'}, s, (v * 100) + '%'); }
+  el('text', {x: W - Rm + 6, y: y2(mmax / 1.1) + 4}, s, Math.round(mmax / 1.1) + '원');
+  let d = '';
+  R.forEach((r, i) => {
+    const x0 = L + i * bw + 2, h = (H - T - B) * (r.p || 0);
+    const b = el('rect', {x: x0, y: y(r.p || 0), width: bw - 4, height: Math.max(h, 1), rx: 2, fill: tierColor(r.tier)}, s);
+    if (r.actual) el('rect', {x: x0 - 1, y: T, width: bw - 2, height: H - T - B, rx: 3, fill: 'none', stroke: css('--brand'), 'stroke-width': 2}, s);
+    el('title', {}, b, `${r.date} ${r.tier} ${pct(r.p)} · 실제 ${r.actual ? '저가일' : '아님'} · SMP ${r.mid?.toFixed(1)}원`);
+    if (r.mid != null) d += (d ? 'L' : 'M') + (x0 + bw / 2 - 2).toFixed(1) + ',' + y2(r.mid).toFixed(1);
+    if (i % 5 === 0) el('text', {x: x0 + bw / 2, y: H - 10, 'text-anchor': 'middle'}, s, r.date.slice(5).replace('-', '.'));
+  });
+  el('path', {d, fill: 'none', stroke: css('--accent'), 'stroke-width': 1.5}, s);
+  $('recentChart').appendChild(s);
+  $('recentTable').innerHTML = '<tr><th>날짜</th><th>등급</th><th>예보 확률</th><th>실제</th><th>11~14시 SMP</th><th>자료</th></tr>' +
+    R.slice().reverse().map(r => {
+      const good = (r.tier === '높음') === !!r.actual;
+      return `<tr><td>${r.date}</td><td><span class="dot" style="background:${tierColor(r.tier)}"></span>${r.tier}</td><td>${pct(r.p)}</td><td class="${good ? 'ok' : 'miss'}">${r.actual ? '저가일' : '아님'}</td><td>${r.mid?.toFixed(1) ?? '–'}원</td><td><span class="tag ${r.src === '실시간' ? 'live' : ''}">${r.src}</span></td></tr>`;
+    }).join('');
+})();
+
+// 리드별 실시간
+(function () {
+  const B = D.live.by_lead;
+  $('leadTable').innerHTML = '<tr><th>리드</th><th>채점 일수</th><th>\'높음\' 일수</th><th>\'높음\' 적중</th><th>실제 저가일</th><th>포착률</th></tr>' +
+    (B.length ? B.map(b => `<tr><td>${b.lead}일 전</td><td>${b.days}</td><td>${b.high_days}</td><td>${pct(b.high_hit)}</td><td>${b.low_days}</td><td>${pct(b.caught)}</td></tr>`).join('') : '<tr><td colspan="6">아직 채점된 실시간 기록이 없어요.</td></tr>');
+  $('leadNote').textContent = `운영 모델 '${D.model}' 기록 ${D.live.rows}건 (첫 기준일 ${D.live.first || '–'}). 4단계 통과 기준은 실시간 3개월 이상에서 표본 외와 비슷한 적중률이에요.`;
+})();
+</script>
+</body>
+</html>
