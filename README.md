@@ -162,41 +162,11 @@ python robustness4.py                 # 최종 검증
 
 ## 참고문헌
 
-결과보고서의 참고문헌과 번호가 같다.
+주요 문헌만 적었다. 전체 목록(36개)은 결과보고서에 있다.
 
-1. 아시아투데이, “‘출력제어’ 빈번하던 제주…올해는 ‘제로’,” 2025. 7. 21. https://www.asiatoday.co.kr/kn/view.php?key=20250721010012105 (접속일: 2026. 11. 8.)
-2. 한국전력거래소, “제주 시범사업 개요,” 제주 시범사업 사업자 설명회, 2024. 5. 28. https://www.kpx.or.kr/boardDownload.es?bid=0209&list_no=72633&seq=1 (접속일: 2026. 11. 8.)
-3. 명호산, 김세호, “재생에너지 출력제한에 따른 출력량 배분 방안 연구,” 전기전자학회논문지, 제23권, 제1호, pp. 173-180, 2019. doi:10.7471/ikeee.2019.23.1.173
-4. 곽은섭, 민재현, 정호철, 문채주, “제주지역 재생에너지 수용을 위한 HVDC 및 BESS 활용에 관한 연구,” 한국전자통신학회 논문지, 제16권, 제6호, pp. 1339-1348, 2021. doi:10.13067/JKIECS.2021.16.6.1339
-5. 한국전력거래소, “제주 시범사업 관련 주요 Q&A,” 제주 시범사업 사업자 설명회, 2024. 5. 28. https://www.kpx.or.kr/boardDownload.es?bid=0209&list_no=72633OOO202405281409541662&seq=2 (접속일: 2026. 11. 8.)
-6. 기후솔루션·플랜잇, “제주 출력제어 사례로 본 최소발전용량 하향 조정의 편익,” 2025. https://forourclimate.org/ko/research/616 (접속일: 2026. 11. 8.)
-7. 경향신문, “제주 전기차 수요 폭증에 민간 보급 재개···전체 차량 중 12% 육박,” 2026. 8. 5. https://www.khan.co.kr/article/202608051513001 (접속일: 2026. 11. 8.)
-8. 대한민국 정책브리핑, “전기차 충전요금 가을철 주말·공휴일 낮시간대 할인 개시,” 기후에너지환경부 브리핑, 2026. 9. 5. https://www.korea.kr/news/policyNewsView.do?newsId=156780349 (접속일: 2026. 11. 8.)
-9. Q. Zhao, X. Liu, and J. Fang, “Extreme Gradient Boosting Model for Day-Ahead STLF in National Level Power System: Estonia Case Study,” Energies, vol. 16, no. 24, 7962, 2023.
-10. B. Bochenek et al., “Day-Ahead Wind Power Forecasting in Poland Based on Numerical Weather Prediction,” Energies, vol. 14, 2164, 2021.
-11. T. Hong, P. Wang, and H. L. Willis, “A Naïve multiple linear regression benchmark for short term load forecasting,” in Proc. 2011 IEEE PES General Meeting, 2011.
-12. T. Hong and S. Fan, “Probabilistic electric load forecasting: A tutorial review,” International Journal of Forecasting, vol. 32, no. 3, pp. 914-938, 2016.
-13. 이정화, 이충현, 조성래, “VCG 경매 기반 개인 전력 거래를 위한 ARIMA 모델 이용 지역 전력 수요량 예측 기법,” 한국통신학회논문지, 2022.
-14. B. Acun, B. Morgan, H. Richardson, N. Steinsultz, and C.-J. Wu, “Unlocking the Potential of Renewable Energy Through Curtailment Prediction,” arXiv:2405.18526, 2024.
-15. 벤처스퀘어, “해줌, ‘2024년 대한전기학회 하계학술대회’ 논문상 수상.” https://www.venturesquare.net/946586 (접속일: 2026. 11. 8.)
-16. W. Jeon, S. Cho, and S. Lee, “Estimating the Impact of Electric Vehicle Demand Response Programs in a Grid with Varying Levels of Renewable Energy Sources: Time-of-Use Tariff versus Smart Charging,” Energies, vol. 13, no. 17, 4365, 2020.
-17. H.-S. Han, E. Oh, and S.-Y. Son, “Study on EV Charging Peak Reduction with V2G Utilizing Idle Charging Stations: The Jeju Island Case,” Energies, vol. 11, no. 7, 1651, 2018.
-18. K.-W. Cheng, Y. Bian, Y. Shi, and Y. Chen, “Carbon-Aware EV Charging,” arXiv:2209.12373, 2022.
-19. S.-W. Park, K.-S. Cho, G. Hoefter, and S.-Y. Son, “Electric vehicle charging management using location-based incentives for reducing renewable energy curtailment considering the distribution system,” Applied Energy, vol. 305, 117680, 2022.
-20. S. Saadatmandi, G. Chicco, A. Favenza, A. Mozzato, and F. Giordano, “Smart electric vehicle charging for reducing photovoltaic energy curtailment,” Electric Power Systems Research, vol. 230, 110181, 2024.
-21. Z. A. Needell, W. Wei, and J. E. Trancik, “Strategies for beneficial electric vehicle charging to reduce peak electricity demand and store solar energy,” Cell Reports Physical Science, vol. 4, no. 3, 101287, 2023.
-22. M. R. Bailey, D. P. Brown, B. C. Shaffer, and F. A. Wolak, “Show Me the Money! A Field Experiment on Electric Vehicle Charge Timing,” American Economic Journal: Economic Policy, vol. 17, no. 2, pp. 259-284, 2025.
-23. A. La Nauze et al., “Can electric vehicles aid the renewable transition? Evidence from a field experiment incentivizing midday charging,” Journal of Public Economics, vol. 260, 105696, 2026.
-24. T. Garg, R. Hanna, J. Myers, S. Tebbe, and D. G. Victor, “Electric vehicle charging at the workplace: Experimental evidence on incentives and environmental nudges,” Journal of Environmental Economics and Management, vol. 139, 103383, 2026.
-25. 파이낸셜뉴스, “낮엔 싸게 충전, 저녁엔 전력망으로… 제주 V2G 실증 ‘전력망 자원화’ 시험대,” 2026. 9. 6. https://www.fnnews.com/news/202609061144422371 (접속일: 2026. 11. 8.)
-26. Octopus Energy, “Free whizz: Octopus launches Power-ups, free energy when the sun shines and the wind blows.” https://octopus.energy/press/free-whizz-octopus-launches-power-ups-free-energy-when-the-sun-shines-and-the-wind-blows/ (접속일: 2026. 11. 8.)
-27. Electricity Maps, “Carbon- and price-aware charging for CPMS, CPOs, fleets, and OEMs.” https://www.electricitymaps.com/solutions/emobility (접속일: 2026. 11. 8.)
-28. F. Howarth, “Fuelling our road revolution with renewable energy,” Octopus EV, BIEE 발표 자료. https://www.biee.org/wp-content/uploads/Fuelling-our-road-revolution-with-renewable-energy-Fiona-Howarth-Octopus.2.pdf (접속일: 2026. 11. 8.)
-29. 파이낸셜뉴스, “제주 전력정보 한데 묶어 AI로 예측… 2027년 통합 플랫폼 구축,” 2026. 10. 9. https://www.fnnews.com/news/202610091020323927 (접속일: 2026. 11. 8.)
-30. 한국전력거래소, “제주 시간별 전력수요,” 공공데이터포털. https://www.data.go.kr/data/15065239/fileData.do (접속일: 2026. 11. 8.)
-31. 한국전력거래소, “제주 하루전 발전계획용 수요예측.” https://new.kpx.or.kr/pssJeju.es?mid=a10606090200&device=pc (접속일: 2026. 11. 8.)
-32. 한국전력거래소, “제주 태양광·풍력 시간별 발전량,” 공공데이터포털. https://www.data.go.kr/data/15127502/fileData.do, https://www.data.go.kr/data/15065269/fileData.do (접속일: 2026. 11. 8.)
-33. 한국전력거래소, “전국 태양광 풍력 제어횟수 및 제주 풍력 제어량,” 공공데이터포털, 2026. 9. 30. 기준. https://www.data.go.kr/data/15132422/fileData.do (접속일: 2026. 11. 8.)
-34. 한국전력거래소, “시간별 SMP,” 전력통계정보시스템(EPSIS). https://epsis.kpx.or.kr/epsisnew/selectEkmaSmpShdChart.do?menuId=040202 (접속일: 2026. 11. 8.)
-35. Open-Meteo, “Previous Runs API.” https://open-meteo.com/en/docs/previous-runs-api (접속일: 2026. 11. 8.)
-36. F. X. Diebold and R. S. Mariano, “Comparing Predictive Accuracy,” Journal of Business & Economic Statistics, vol. 13, no. 3, pp. 253-263, 1995.
+1. 한국전력거래소, “제주 시범사업 관련 주요 Q&A,” 2024.
+2. 한국전력거래소, “제주 시범사업 개요,” 2024.
+3. 기후에너지환경부, “전기차 충전요금 가을철 주말·공휴일 낮시간대 할인 개시,” 정책브리핑, 2026.
+4. F. X. Diebold and R. S. Mariano, “Comparing Predictive Accuracy,” Journal of Business & Economic Statistics, 13(3), 1995.
+5. M. R. Bailey et al., “Show Me the Money! A Field Experiment on Electric Vehicle Charge Timing,” AEJ: Economic Policy, 17(2), 2025.
+6. A. La Nauze et al., “Can electric vehicles aid the renewable transition? Evidence from a field experiment incentivizing midday charging,” Journal of Public Economics, 260, 2026.
