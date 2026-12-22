@@ -9,7 +9,7 @@ AI융합콜로퀴움 연계 지역문제해결 경진대회 (글로벌 넷제로
 - **시연 페이지:** https://meoww01.github.io/jeju-ev-netzero/ (매일 자동 갱신)
 - **모니터링:** https://meoww01.github.io/jeju-ev-netzero/monitor.html
 - **캘린더 구독 주소:** https://meoww01.github.io/jeju-ev-netzero/calendar.ics
-- **포스터:** [영문 PDF](docs/poster/TeamTesla_Poster_EN.pdf)
+- **포스터:** [한글 PDF](docs/poster/TeamTesla_Poster_KO.pdf) · [영문 PDF](docs/poster/TeamTesla_Poster_EN.pdf)
 
 이 저장소는 [2sseul/jeju-ev-netzero](https://github.com/2sseul/jeju-ev-netzero)를 포크해 자동 운영과 후속 개선을 더한 것이다.
 
@@ -163,8 +163,6 @@ python robustness4.py                 # 최종 검증
 | ASOS 시간자료 | 기상청 기상자료개방포털 |
 
 ## 참고문헌
-
-주요 문헌만 적었다. 전체 목록(36개)은 결과보고서에 있다.
 
 1. 한국전력거래소, “제주 시범사업 관련 주요 Q&A,” 2024.
 2. 한국전력거래소, “제주 시범사업 개요,” 2024.
