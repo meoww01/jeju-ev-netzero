@@ -9,6 +9,7 @@ AI융합콜로퀴움 연계 지역문제해결 경진대회 (글로벌 넷제로
 - **시연 페이지:** https://meoww01.github.io/jeju-ev-netzero/ (매일 자동 갱신)
 - **모니터링:** https://meoww01.github.io/jeju-ev-netzero/monitor.html
 - **캘린더 구독 주소:** https://meoww01.github.io/jeju-ev-netzero/calendar.ics
+- **포스터:** [영문 PDF](docs/poster/TeamTesla_Poster_EN.pdf)
 
 이 저장소는 [2sseul/jeju-ev-netzero](https://github.com/2sseul/jeju-ev-netzero)를 포크해 자동 운영과 후속 개선을 더한 것이다.
 
@@ -88,6 +89,7 @@ jeju_ev/                   운영 코드 (수집, 특징, 예측, 판단, 페이
 models/                    고정 모델 18개와 meta.json
 tests/                     원본 코드와의 비교, 운영 코드 테스트
 docs/설계/                 단계별 설계와 결과
+docs/poster/               발표 포스터
 .github/workflows/         매일 자동 실행 설정
 data/                      전력거래소 발전량·출력제어, 기상청 ASOS 관측자료
 analysis/
