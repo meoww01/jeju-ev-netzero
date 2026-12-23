@@ -69,7 +69,7 @@
    "temp": 4.7,
    "rad": 375,
    "recommended": 0,
-   "p_raw": 0.0769,
+   "p_raw": 0.0848,
    "rec_hours": "11~14시",
    "verdict": "ok",
    "verdict_text": "괜찮아요",
@@ -670,7 +670,7 @@
   }
  ],
  "log_days": 5,
- "generated_at": "2026-12-24T03:56:55+09:00",
+ "generated_at": "2026-12-24T04:55:10+09:00",
  "smp_stale": 0,
  "status": "ok"
 }
