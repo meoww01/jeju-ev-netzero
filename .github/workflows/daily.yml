@@ -20,6 +20,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main   # 늦게 시작한 실행도 최신 main을 받아 push 거부를 막는다
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'   # numpy==2.0.2 는 3.13 wheel 이 없다
